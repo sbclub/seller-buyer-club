@@ -1,0 +1,16 @@
+/* Upload Dropzone Styling */
+.upload-dropzone {
+    border: 2px dashed var(--sbc-border);
+    transition: all 0.3s ease;
+}
+.upload-dropzone.border-primary {
+    border-color: var(--sbc-primary) !important;
+    border-style: solid;
+}
+
+.upload-preview-item {
+    transition: transform 0.2s;
+}
+.upload-preview-item:hover {
+    transform: scale(1.05);
+}

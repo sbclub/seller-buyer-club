@@ -1,0 +1,26 @@
+/* Specific styles for Manufacturers Listing */
+.mfg-logo-cell {
+    width: 40px;
+    height: 40px;
+    border-radius: 0.5rem;
+    object-fit: cover;
+    background-color: var(--sbc-bg-color);
+    border: 1px solid var(--sbc-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: var(--sbc-primary);
+    font-size: 1.1rem;
+}
+
+.mfg-name {
+    font-weight: 600;
+    color: var(--sbc-text);
+    text-decoration: none;
+    display: block;
+    margin-bottom: 0.125rem;
+}
+.mfg-name:hover {
+    color: var(--sbc-primary);
+}

@@ -1,0 +1,7 @@
+/* Specific product form styles */
+.variant-builder .table th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+}

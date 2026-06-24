@@ -1,0 +1,16 @@
+/* Modern Tabs Styling */
+.modern-tabs .nav-link {
+    color: #6c757d;
+    border: none;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s ease;
+}
+.modern-tabs .nav-link:hover {
+    color: var(--sbc-primary);
+    border-bottom-color: rgba(13, 110, 253, 0.2);
+}
+.modern-tabs .nav-link.active {
+    color: var(--sbc-primary);
+    background: transparent;
+    border-bottom-color: var(--sbc-primary);
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <path d="M24 4L42 14V34L24 44L6 34V14L24 4Z" fill="#0a2d52"/>
+  <path d="M24 8L38 16.5V31.5L24 40L10 31.5V16.5L24 8Z" fill="#f3842d"/>
+  <path d="M24 14L32 19V29L24 34L16 29V19L24 14Z" fill="#fff"/>
+  <text x="24" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#0a2d52">SBC</text>
+</svg>

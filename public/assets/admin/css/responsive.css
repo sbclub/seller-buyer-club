@@ -1,0 +1,149 @@
+@media (max-width: 991.98px) {
+  .admin-main {
+    margin-left: 0;
+  }
+  
+  .admin-sidebar {
+    transform: translateX(-100%);
+  }
+  
+  .admin-sidebar.show {
+    transform: translateX(0);
+  }
+  
+  .sidebar-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1035;
+    display: none;
+  }
+  
+  .sidebar-backdrop.show {
+    display: block;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .navbar-search {
+    display: none;
+  }
+  
+  .admin-content {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .stat-card {
+    padding: 1.25rem;
+  }
+  
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.5rem;
+    margin-right: 1rem;
+  }
+  
+  .stat-value {
+    font-size: 1.5rem;
+  }
+  
+  .card-header, .card-body {
+    padding: 1rem;
+  }
+}
+
+/* -----------------------------------
+   New Pages Responsive Adjustments
+------------------------------------ */
+
+@media (max-width: 991.98px) {
+  /* Document Verification Modal */
+  .vc-modal-body {
+    flex-direction: column;
+    height: auto;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .vc-doc-preview {
+    border-right: none;
+    border-bottom: 1px solid var(--vc-border-color);
+    padding: 1rem;
+    min-height: 400px;
+  }
+
+  .vc-doc-sidebar {
+    width: 100%;
+    border-left: none;
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Headers */
+  .md-header, .pd-header, .us-header-actions, .rm-header-actions, .ab-header-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .md-header__actions, .pd-header__actions, .us-search {
+    width: 100%;
+    margin-top: 1rem;
+  }
+
+  .us-search input {
+    width: 100%;
+  }
+  
+  .md-header__actions .btn, .pd-header__actions .btn {
+    flex: 1;
+    font-size: 0.8rem;
+    padding: 0.4rem;
+  }
+
+  /* Custom Tabs Scroll */
+  .md-tabs, .pd-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    padding-bottom: 5px;
+  }
+  
+  /* Matrix Table Mobile Fixes */
+  .rm-matrix-table th.module-col {
+    width: 150px;
+  }
+
+  /* Quick Review Drawer Mobile */
+  .aq-drawer {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  /* Stats Grids to 1 column on very small devices */
+  .md-stats-grid, .pd-stats-grid, .aq-stats-grid, .us-stats-grid, .vc-stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  /* Timeline fixes */
+  .md-timeline, .pd-timeline {
+    padding-left: 1.5rem;
+  }
+  
+  .md-timeline-marker, .pd-timeline-marker {
+    left: -1.5rem;
+  }
+
+  /* Role Cards */
+  .rm-grid {
+    grid-template-columns: 1fr;
+  }
+}

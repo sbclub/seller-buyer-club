@@ -1,0 +1,74 @@
+<?php
+
+use App\Http\Controllers\Admin\BuyerController;
+use App\Http\Controllers\Admin\CategoryAttributeController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\InquiryController;
+use App\Http\Controllers\Admin\ManufacturerController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SampleRequestController;
+use App\Http\Controllers\Admin\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
+    Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+    $resources = [
+        'roles' => [RoleController::class, 'role'],
+        'users' => [UserController::class, 'user'],
+        'categories' => [CategoryController::class, 'category'],
+        'category-attributes' => [CategoryAttributeController::class, 'attribute'],
+        'manufacturers' => [ManufacturerController::class, 'manufacturer'],
+        'buyers' => [BuyerController::class, 'buyer'],
+        'products' => [ProductController::class, 'product'],
+    ];
+
+    foreach ($resources as $uri => [$controller, $permission]) {
+        $parameters = $uri === 'category-attributes' ? ['category-attributes' => 'categoryAttribute'] : [];
+        Route::resource($uri, $controller)->parameters($parameters)->only(['create', 'store'])->middleware("permission:{$permission}.create");
+        Route::resource($uri, $controller)->parameters($parameters)->only(['edit', 'update'])->middleware("permission:{$permission}.update");
+        Route::resource($uri, $controller)->parameters($parameters)->only(['index', 'show'])->middleware("permission:{$permission}.view");
+        Route::resource($uri, $controller)->parameters($parameters)->only('destroy')->middleware("permission:{$permission}.delete");
+    }
+
+    Route::patch('manufacturers/{manufacturer}/status', [ManufacturerController::class, 'updateStatus'])
+        ->middleware('permission:manufacturer.update')
+        ->name('manufacturers.update-status');
+
+    Route::patch('buyers/{buyer}/status', [BuyerController::class, 'updateStatus'])
+        ->middleware('permission:buyer.update')
+        ->name('buyers.update-status');
+
+    Route::patch('products/{product}/status', [ProductController::class, 'updateStatus'])
+        ->middleware('permission:product.update')
+        ->name('products.update-status');
+
+    Route::post('products/{product}', [ProductController::class, 'update'])
+        ->middleware('permission:product.update')
+        ->name('products.post-update');
+
+    Route::get('categories/{category}/product-attributes', [ProductController::class, 'categoryAttributes'])
+        ->middleware('permission:product.view')
+        ->name('categories.product-attributes');
+
+    Route::get('inquiries', [InquiryController::class, 'index'])
+        ->middleware('permission:inquiry.view')
+        ->name('inquiries.index');
+    Route::get('inquiries/{inquiry}', [InquiryController::class, 'show'])
+        ->middleware('permission:inquiry.view')
+        ->name('inquiries.show');
+    Route::patch('inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])
+        ->middleware('permission:inquiry.update')
+        ->name('inquiries.update-status');
+
+    Route::get('sample-requests', [SampleRequestController::class, 'index'])
+        ->middleware('permission:sample_request.view')
+        ->name('sample-requests.index');
+    Route::get('sample-requests/{sampleRequest}', [SampleRequestController::class, 'show'])
+        ->middleware('permission:sample_request.view')
+        ->name('sample-requests.show');
+    Route::patch('sample-requests/{sampleRequest}/status', [SampleRequestController::class, 'updateStatus'])
+        ->middleware('permission:sample_request.update')
+        ->name('sample-requests.update-status');
+});

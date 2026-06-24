@@ -1,0 +1,32 @@
+/* Specific styles for Products Listing */
+.product-img-cell {
+    width: 48px;
+    height: 48px;
+    border-radius: 0.375rem;
+    object-fit: cover;
+    background-color: var(--sbc-bg-color);
+    border: 1px solid var(--sbc-border);
+}
+
+.product-title {
+    font-weight: 600;
+    color: var(--sbc-text);
+    text-decoration: none;
+    display: block;
+    line-height: 1.2;
+    margin-bottom: 0.25rem;
+}
+.product-title:hover {
+    color: var(--sbc-primary);
+}
+
+.product-sku {
+    font-size: 0.75rem;
+    color: #6c757d;
+    font-family: monospace;
+}
+
+/* Approval Queue Card */
+.approval-queue-card {
+    border-left: 4px solid var(--sbc-warning);
+}

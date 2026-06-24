@@ -1,0 +1,310 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Enums\ManufacturerApprovalStatus;
+use App\Enums\ManufacturerDocumentType;
+use App\Models\Manufacturer;
+use App\Models\ManufacturerAddress;
+use App\Models\ManufacturerDocument;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class ManufacturerService
+{
+  private const SORTABLE_COLUMNS = [
+      'company_name',
+      'contact_person_name',
+      'approval_status',
+      'created_at',
+  ];
+
+  public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
+  {
+      $query = Manufacturer::query()
+          ->with('user')
+          ->with('documents')
+          ->withCount('products');
+
+      if ($search = trim((string) ($filters['search'] ?? ''))) {
+          $query->where(function ($builder) use ($search) {
+              $builder->where('company_name', 'like', "%{$search}%")
+                  ->orWhere('contact_person_name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('gst_number', 'like', "%{$search}%")
+                  ->orWhere('pan_number', 'like', "%{$search}%");
+          });
+      }
+
+      if ($companyName = trim((string) ($filters['company_name'] ?? ''))) {
+          $query->where('company_name', 'like', "%{$companyName}%");
+      }
+
+      if ($status = $filters['approval_status'] ?? null) {
+          $query->where('approval_status', $status);
+      }
+
+      if ($createdFrom = $filters['created_from'] ?? null) {
+          $query->whereDate('created_at', '>=', $createdFrom);
+      }
+
+      if ($createdTo = $filters['created_to'] ?? null) {
+          $query->whereDate('created_at', '<=', $createdTo);
+      }
+
+      $sortBy = $filters['sort_by'] ?? 'created_at';
+      $sortDir = strtolower((string) ($filters['sort_dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
+
+      if (! in_array($sortBy, self::SORTABLE_COLUMNS, true)) {
+          $sortBy = 'created_at';
+      }
+
+      return $query
+          ->orderBy($sortBy, $sortDir)
+          ->paginate($perPage)
+          ->withQueryString();
+  }
+
+  public function create(array $data): Manufacturer
+  {
+      return $this->persist(new Manufacturer, $data);
+  }
+
+  public function update(Manufacturer $manufacturer, array $data): Manufacturer
+  {
+      return $this->persist($manufacturer, $data);
+  }
+
+  public function updateStatus(Manufacturer $manufacturer, string $status, ?string $remarks = null): Manufacturer
+  {
+      return DB::transaction(function () use ($manufacturer, $status, $remarks) {
+          $previousStatus = $manufacturer->approval_status instanceof ManufacturerApprovalStatus
+              ? $manufacturer->approval_status->value
+              : (string) $manufacturer->approval_status;
+
+          $manufacturer->approval_status = $status;
+
+          if ($status === ManufacturerApprovalStatus::Approved->value) {
+              $manufacturer->approved_at = now();
+              $manufacturer->approved_by = Auth::id();
+              $manufacturer->rejection_reason = null;
+          }
+
+          if ($status === ManufacturerApprovalStatus::Rejected->value) {
+              $manufacturer->rejection_reason = $remarks;
+          }
+
+          $manufacturer->save();
+
+          $this->recordStatusChange($manufacturer, $previousStatus, $status, $remarks);
+
+          return $manufacturer->refresh();
+      });
+  }
+
+  public function delete(Manufacturer $manufacturer): void
+  {
+      DB::transaction(fn () => $manufacturer->delete());
+  }
+
+  private function persist(Manufacturer $manufacturer, array $data): Manufacturer
+  {
+      return DB::transaction(function () use ($manufacturer, $data) {
+          $registeredAddress = $data['registered_address'] ?? null;
+          $factoryAddress = $data['factory_address'] ?? null;
+          $socialLinks = $data['social_links'] ?? null;
+          $documents = $data['documents'] ?? null;
+          $statusRemarks = $data['status_remarks'] ?? null;
+
+          unset(
+              $data['registered_address'],
+              $data['factory_address'],
+              $data['social_links'],
+              $data['documents'],
+              $data['status_remarks'],
+          );
+
+          if (($data['company_logo'] ?? null) instanceof UploadedFile) {
+              $data['company_logo'] = $data['company_logo']->store('manufacturers/logos', 'public');
+          } elseif (! array_key_exists('company_logo', $data)) {
+              unset($data['company_logo']);
+          }
+
+          $previousStatus = $manufacturer->exists
+              ? ($manufacturer->approval_status instanceof ManufacturerApprovalStatus
+                  ? $manufacturer->approval_status->value
+                  : (string) $manufacturer->approval_status)
+              : null;
+
+          $data['company_slug'] = $data['company_slug'] ?? Str::slug($data['company_name']);
+          $newStatus = $data['approval_status'] ?? ManufacturerApprovalStatus::Pending->value;
+
+          if ($newStatus === ManufacturerApprovalStatus::Approved->value && $previousStatus !== ManufacturerApprovalStatus::Approved->value) {
+              $data['approved_at'] = now();
+              $data['approved_by'] = Auth::id();
+          }
+
+          $manufacturer->fill($data)->save();
+
+          if ($registeredAddress !== null) {
+              $this->syncAddress($manufacturer, 'registered', $registeredAddress);
+          }
+
+          if ($factoryAddress !== null) {
+              $this->syncAddress($manufacturer, 'factory', $factoryAddress);
+          }
+
+          if ($socialLinks !== null) {
+              $this->syncSocialLinks($manufacturer, $socialLinks);
+          }
+
+          if ($documents !== null) {
+              $this->syncDocuments($manufacturer, $documents);
+          }
+
+          if (! $manufacturer->wasRecentlyCreated && $previousStatus !== null && $previousStatus !== $newStatus) {
+              $this->recordStatusChange($manufacturer, $previousStatus, $newStatus, $statusRemarks);
+          } elseif ($manufacturer->wasRecentlyCreated) {
+              $this->recordStatusChange($manufacturer, null, $newStatus, $statusRemarks ?? 'Manufacturer profile created.');
+          }
+
+          return $manufacturer->refresh();
+      });
+  }
+
+  private function syncAddress(Manufacturer $manufacturer, string $type, array $address): void
+  {
+      if ($this->addressIsEmpty($address)) {
+          $manufacturer->addresses()->where('type', $type)->delete();
+
+          return;
+      }
+
+      $manufacturer->addresses()->updateOrCreate(
+          ['type' => $type],
+          [
+              'address_line_1' => $address['address_line_1'],
+              'address_line_2' => $address['address_line_2'] ?? null,
+              'city' => $address['city'],
+              'state' => $address['state'],
+              'country' => $address['country'],
+              'postal_code' => $address['postal_code'],
+              'is_default' => $type === 'registered',
+          ],
+      );
+  }
+
+  private function addressIsEmpty(array $address): bool
+  {
+      return blank($address['address_line_1'] ?? null)
+          && blank($address['city'] ?? null)
+          && blank($address['state'] ?? null);
+  }
+
+  private function syncSocialLinks(Manufacturer $manufacturer, array $links): void
+  {
+      $manufacturer->socialLinks()->delete();
+
+      foreach ($links as $link) {
+          if (blank($link['platform'] ?? null) || blank($link['url'] ?? null)) {
+              continue;
+          }
+
+          $manufacturer->socialLinks()->create([
+              'platform' => $link['platform'],
+              'url' => $link['url'],
+          ]);
+      }
+  }
+
+  private function syncDocuments(Manufacturer $manufacturer, array $documents): void
+  {
+      foreach (ManufacturerDocumentType::singleUploadTypes() as $type) {
+          $file = $documents[$type] ?? null;
+
+          if (! $file instanceof UploadedFile) {
+              continue;
+          }
+
+          $manufacturer->documents()
+              ->where('document_type', $type)
+              ->get()
+              ->each(fn (ManufacturerDocument $document) => $this->deleteDocumentFile($document));
+
+          $manufacturer->documents()->where('document_type', $type)->delete();
+
+          $this->storeDocument($manufacturer, $type, $file);
+      }
+
+      $factoryImages = Arr::wrap($documents['factory_image'] ?? []);
+
+      foreach ($factoryImages as $file) {
+          if ($file instanceof UploadedFile) {
+              $this->storeDocument($manufacturer, ManufacturerDocumentType::FactoryImage->value, $file);
+          }
+      }
+  }
+
+  private function storeDocument(Manufacturer $manufacturer, string $type, UploadedFile $file): void
+  {
+      $manufacturer->documents()->create([
+          'document_type' => $type,
+          'document_number' => in_array($type, [
+              ManufacturerDocumentType::GstCertificate->value,
+              ManufacturerDocumentType::PanCard->value,
+          ], true)
+              ? ($type === ManufacturerDocumentType::GstCertificate->value
+                  ? $manufacturer->gst_number
+                  : $manufacturer->pan_number)
+              : null,
+          'file_path' => $file->store("manufacturers/documents/{$manufacturer->id}", 'public'),
+          'original_file_name' => $file->getClientOriginalName(),
+          'mime_type' => $file->getMimeType(),
+          'file_size' => $file->getSize(),
+          'verification_status' => 'pending',
+      ]);
+  }
+
+  private function deleteDocumentFile(ManufacturerDocument $document): void
+  {
+      if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
+          Storage::disk('public')->delete($document->file_path);
+      }
+  }
+
+  private function recordStatusChange(
+      Manufacturer $manufacturer,
+      ?string $previousStatus,
+      string $newStatus,
+      ?string $remarks = null,
+  ): void {
+      if ($previousStatus === $newStatus) {
+          return;
+      }
+
+      $action = match ($newStatus) {
+          ManufacturerApprovalStatus::UnderReview->value => 'under_review',
+          ManufacturerApprovalStatus::Approved->value => 'approved',
+          ManufacturerApprovalStatus::Rejected->value => 'rejected',
+          ManufacturerApprovalStatus::Suspended->value => 'suspended',
+          default => $previousStatus === null ? 'submitted' : 'submitted',
+      };
+
+      if ($previousStatus === ManufacturerApprovalStatus::Suspended->value
+          && $newStatus === ManufacturerApprovalStatus::Approved->value) {
+          $action = 'reactivated';
+      }
+
+      $manufacturer->verifications()->create([
+          'action' => $action,
+          'remarks' => $remarks,
+          'performed_by' => Auth::id() ?? $manufacturer->user_id,
+      ]);
+  }
+}

@@ -1,0 +1,10 @@
+/* Specific styles for Buyers Listing */
+.buyer-name {
+    font-weight: 600;
+    color: var(--sbc-text);
+    display: block;
+    text-decoration: none;
+}
+.buyer-name:hover {
+    color: var(--sbc-primary);
+}

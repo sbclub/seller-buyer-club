@@ -1,0 +1,22 @@
+/* General Form Styling */
+.form-section-card {
+    transition: box-shadow var(--sbc-transition-speed);
+}
+.form-section-card:hover {
+    box-shadow: var(--sbc-box-shadow);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--sbc-primary);
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+}
+
+.sticky-action-bar {
+    z-index: 1020;
+    transition: left var(--sbc-transition-speed) ease-in-out;
+}
+@media (max-width: 991.98px) {
+    .sticky-action-bar {
+        left: 0 !important;
+    }
+}

@@ -1,0 +1,9 @@
+@extends('admin.layouts.app')
+@section('title',$role->exists ? 'Edit Role' : 'Create Role')
+@section('content')
+<x-admin.page-header :title="$role->exists ? 'Edit Role' : 'Create Role'" description="Assign granular permissions to this role." />
+<form method="POST" action="{{ $role->exists ? route('admin.roles.update',$role) : route('admin.roles.store') }}">@csrf @if($role->exists) @method('PUT') @endif
+<div class="card border-0 shadow-sm"><div class="card-body"><x-admin.input name="name" label="Role Name" :value="$role->name" required="true" />
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3"><h5 class="mb-0">Permissions</h5><div><button type="button" class="btn btn-sm btn-outline-primary" onclick="document.querySelectorAll('.permission-check').forEach(x=>x.checked=true)">Select all</button> <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.querySelectorAll('.permission-check').forEach(x=>x.checked=false)">Clear</button></div></div>
+<div class="row g-3">@foreach($permissions as $module => $modulePermissions)<div class="col-md-6 col-xl-4"><div class="border rounded p-3 h-100"><h6 class="text-capitalize">{{ str_replace('-',' ',$module) }}</h6>@foreach($modulePermissions as $permission)<div class="form-check"><input class="form-check-input permission-check" type="checkbox" name="permissions[]" value="{{ $permission->name }}" id="perm-{{ $permission->id }}" @checked(in_array($permission->name,old('permissions',$role->permissions->pluck('name')->all()))) @disabled($role->name === 'Super Admin')><label class="form-check-label" for="perm-{{ $permission->id }}">{{ str($permission->name)->after('.')->headline() }}</label></div>@endforeach</div></div>@endforeach</div></div><div class="card-footer bg-white text-end"><a class="btn btn-light border" href="{{ route('admin.roles.index') }}">Cancel</a> <button class="btn btn-primary">Save Role</button></div></div></form>
+@endsection
