@@ -136,6 +136,12 @@ class ManufacturerService
               unset($data['company_logo']);
           }
 
+          if (($data['brand_logo'] ?? null) instanceof UploadedFile) {
+              $data['brand_logo'] = $data['brand_logo']->store('manufacturers/brand-logos', 'public');
+          } elseif (! array_key_exists('brand_logo', $data)) {
+              unset($data['brand_logo']);
+          }
+
           $previousStatus = $manufacturer->exists
               ? ($manufacturer->approval_status instanceof ManufacturerApprovalStatus
                   ? $manufacturer->approval_status->value

@@ -19,7 +19,7 @@
         </table>
     </div>
     @if(isset($pagination))
-    <div class="card-footer bg-white border-top p-3">
+    <div class="card-footer bg-white border-top px-3 py-3">
         {{ $pagination }}
     </div>
     @endif

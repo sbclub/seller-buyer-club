@@ -21,13 +21,7 @@ class ManufacturerRegistrationController extends Controller
     public function store(ManufacturerRegisterRequest $request): RedirectResponse
     {
         $payload = $request->validated();
-        $payload['company_logo'] = $request->file('company_logo');
-        $payload['documents'] = [
-            'gst_certificate' => $request->file('documents.gst_certificate'),
-            'pan_card' => $request->file('documents.pan_card'),
-            'business_registration' => $request->file('documents.business_registration'),
-            'factory_image' => $request->file('documents.factory_image', []),
-        ];
+        $payload['brand_logo'] = $request->file('brand_logo');
 
         $manufacturer = $this->registrationService->register($payload);
 

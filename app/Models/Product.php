@@ -29,7 +29,9 @@ class Product extends Model
         return [
             'approved_at' => 'datetime',
             'base_price' => 'decimal:2',
+            'item_weight' => 'decimal:2',
             'status' => ProductStatus::class,
+            'product_tags' => 'array',
         ];
     }
 

@@ -52,6 +52,10 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         ->middleware('permission:product.view')
         ->name('categories.product-attributes');
 
+    Route::get('categories/{category}/subcategories', [ProductController::class, 'subcategories'])
+        ->middleware('permission:product.view')
+        ->name('categories.subcategories');
+
     Route::get('inquiries', [InquiryController::class, 'index'])
         ->middleware('permission:inquiry.view')
         ->name('inquiries.index');

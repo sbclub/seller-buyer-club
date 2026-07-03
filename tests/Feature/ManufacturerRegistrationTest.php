@@ -25,7 +25,14 @@ class ManufacturerRegistrationTest extends TestCase
 
     public function test_manufacturer_registration_page_loads(): void
     {
-        $this->get(route('register.manufacturer'))->assertOk()->assertSee('Register as Manufacturer');
+        $this->get(route('register.manufacturer'))
+            ->assertOk()
+            ->assertSee('Register as Manufacturer')
+            ->assertDontSee('Designation')
+            ->assertDontSee('Website (optional)')
+            ->assertDontSee('Business Description')
+            ->assertDontSee('Annual Turnover')
+            ->assertDontSee('GST Certificate');
     }
 
     public function test_guest_can_register_as_manufacturer(): void
@@ -34,20 +41,22 @@ class ManufacturerRegistrationTest extends TestCase
 
         $response = $this->post(route('register.manufacturer.store'), [
             'contact_person_name' => 'Rahul Sharma',
-            'contact_person_designation' => 'Director',
             'email' => 'rahul@newmfg.in',
             'phone' => '9876543210',
+            'alternate_phone' => '9876543211',
+            'whatsapp_number' => '9876543212',
             'password' => 'Password@123',
             'password_confirmation' => 'Password@123',
             'company_name' => 'New Mfg Industries',
-            'business_type' => 'Electronics Manufacturer',
-            'business_description' => 'We manufacture high-quality electronic components for wholesale buyers across India and export markets.',
+            'brand_name' => 'NewMfg Brand',
+            'brand_logo' => UploadedFile::fake()->image('brand-logo.jpg'),
+            'business_type' => 'private_limited',
             'gst_number' => '27AABCU9603A1Z5',
             'pan_number' => 'AABCU9603A',
-            'website' => 'https://newmfg.example.in',
+            'aadhar_number' => '123456789012',
+            'is_product_customizable' => true,
             'established_year' => 2015,
             'employee_count' => 120,
-            'annual_turnover' => 15000000,
             'registered_address' => [
                 'address_line_1' => 'Plot 12, MIDC Area',
                 'city' => 'Pune',
@@ -55,10 +64,11 @@ class ManufacturerRegistrationTest extends TestCase
                 'country' => 'India',
                 'postal_code' => '411001',
             ],
-            'company_logo' => UploadedFile::fake()->image('logo.jpg'),
-            'documents' => [
-                'factory_image' => [UploadedFile::fake()->image('factory.jpg')],
-            ],
+            'nature_of_products' => 'Electronics and electrical components',
+            'manufacturing_location' => 'Pune, Maharashtra',
+            'selling_on_other_platforms' => false,
+            'terms_accepted' => true,
+            'declaration_accepted' => true,
         ]);
 
         $response->assertRedirect(route('manufacturer.pending'));

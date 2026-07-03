@@ -75,7 +75,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <div class="mt-4">{{ $manufacturers->links() }}</div>
+                    <x-pagination.footer :paginator="$manufacturers" class="mt-4" />
                 @endif
             </div>
         </div>
