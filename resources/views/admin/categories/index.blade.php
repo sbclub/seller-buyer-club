@@ -110,6 +110,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="card-footer bg-white">{{ $categories->links() }}</div>
+        <x-pagination.footer :paginator="$categories" class="card-footer bg-white border-top px-3 py-3" />
     </div>
 @endsection

@@ -25,6 +25,14 @@ class ProductService
         'created_at',
     ];
 
+    /**
+     * @var list<string>
+     */
+    private const EXCLUDED_ATTRIBUTE_SLUGS = [
+        'dimensions',
+        'load-capacity',
+    ];
+
     public function __construct(private readonly ProductImageProcessor $imageProcessor) {}
 
     public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
@@ -81,6 +89,7 @@ class ProductService
     {
         return $category->attributes()
             ->where('is_active', true)
+            ->whereNotIn('slug', self::EXCLUDED_ATTRIBUTE_SLUGS)
             ->with('options')
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -144,6 +153,8 @@ class ProductService
                 $data['videos'],
                 $data['remove_videos'],
                 $data['primary_image'],
+                $data['parent_category_id'],
+                $data['subcategory_id'],
             );
 
             $product->fill($data);

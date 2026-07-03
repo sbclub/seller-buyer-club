@@ -146,16 +146,41 @@ class ProductController extends Controller
         );
     }
 
+    public function subcategories(Category $category): JsonResponse
+    {
+        $this->authorize('viewAny', Product::class);
+
+        return response()->json(
+            $category->children()
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn (Category $child) => [
+                    'id' => $child->id,
+                    'name' => $child->name,
+                ])
+                ->values(),
+        );
+    }
+
     private function formData(Product $product): array
     {
-        $categoryId = old('category_id', $product->category_id);
-        $category = $categoryId ? Category::find($categoryId) : null;
+        $category = $product->category_id
+            ? Category::with('parent')->find($product->category_id)
+            : null;
+
+        $parentCategoryId = old('parent_category_id', $category?->parent_id ?? $category?->id);
+        $subcategoryId = old('subcategory_id', $category?->parent_id ? $category->id : null);
+        $attributeCategoryId = $subcategoryId ?: $parentCategoryId;
+        $attributeCategory = $attributeCategoryId ? Category::find($attributeCategoryId) : null;
 
         return [
-            'categories' => Category::where('is_active', true)->orderBy('name')->get(),
+            'parentCategories' => Category::query()->active()->roots()->orderBy('name')->get(),
             'manufacturers' => Manufacturer::where('approval_status', 'approved')->orderBy('company_name')->get(),
-            'categoryAttributes' => $category ? $this->service->categoryAttributes($category) : collect(),
-            'statuses' => ProductStatus::cases(),
+            'categoryAttributes' => $attributeCategory ? $this->service->categoryAttributes($attributeCategory) : collect(),
+            'parentCategoryId' => $parentCategoryId,
+            'subcategoryId' => $subcategoryId,
         ];
     }
 
@@ -165,6 +190,9 @@ class ProductController extends Controller
     private function validatedWithUploads(ProductStoreRequest $request): array
     {
         $data = $request->validated();
+
+        $data['category_id'] = $data['subcategory_id'] ?? $data['parent_category_id'];
+        unset($data['parent_category_id'], $data['subcategory_id']);
 
         if ($request->hasFile('primary_image')) {
             $data['primary_image'] = $request->file('primary_image');

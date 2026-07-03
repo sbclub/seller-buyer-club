@@ -129,6 +129,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="card-footer bg-white">{{ $attributes->links() }}</div>
+        <x-pagination.footer :paginator="$attributes" class="card-footer bg-white border-top px-3 py-3" />
     </div>
 @endsection

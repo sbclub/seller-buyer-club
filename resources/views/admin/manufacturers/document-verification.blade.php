@@ -196,15 +196,16 @@
                 </tbody>
             </table>
             
-            <!-- Pagination -->
-            <div class="d-flex justify-content-between align-items-center p-3 border-top bg-white">
-                <div class="text-muted small">Showing 1 to 3 of 28 pending documents</div>
-                <ul class="pagination pagination-sm mb-0">
-                    <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
-                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
-                    <li class="page-item"><a class="page-link" href="#">2</a></li>
-                    <li class="page-item"><a class="page-link" href="#">Next</a></li>
-                </ul>
+            <div class="sbc-pagination-wrapper border-top p-3 bg-white">
+                <nav class="sbc-pagination d-flex justify-content-between align-items-center flex-wrap gap-3" aria-label="Pagination">
+                    <div class="sbc-pagination-summary text-muted small">Showing <span class="fw-medium text-dark">1</span> to <span class="fw-medium text-dark">3</span> of <span class="fw-medium text-dark">28</span> records</div>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i><span class="d-none d-sm-inline ms-1">Previous</span></span></li>
+                        <li class="page-item active" aria-current="page"><span class="page-link">1</span></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#"><span class="d-none d-sm-inline me-1">Next</span><i class="bi bi-chevron-right"></i></a></li>
+                    </ul>
+                </nav>
             </div>
         </div>
     </div>

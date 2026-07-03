@@ -18,21 +18,53 @@
     if (empty($initialVideos)) {
         $initialVideos = [['title' => '', 'video_url' => '']];
     }
+    $productTags = old('product_tags', $product->product_tags ?? []);
+    if (is_array($productTags)) {
+        $productTags = implode(', ', $productTags);
+    }
 @endphp
 
 <div
     x-data="{
-        categoryId: @js(old('category_id', $product->category_id)),
+        parentCategoryId: @js($parentCategoryId),
+        subcategoryId: @js($subcategoryId),
+        subcategories: [],
         attributes: {{ Js::from($initialAttributes) }},
         tiers: {{ Js::from($initialTiers ?: [['min_quantity' => '', 'max_quantity' => '', 'price' => '']]) }},
         videos: {{ Js::from($initialVideos) }},
+        attributeCategoryId() {
+            return this.subcategoryId || this.parentCategoryId;
+        },
+        async loadSubcategories() {
+            if (!this.parentCategoryId) {
+                this.subcategories = [];
+                this.subcategoryId = '';
+                return;
+            }
+
+            const response = await fetch(`{{ url('/admin/categories') }}/${this.parentCategoryId}/subcategories`);
+            this.subcategories = await response.json();
+
+            if (this.subcategories.length === 0) {
+                this.subcategoryId = '';
+            }
+        },
         async loadAttributes() {
-            if (!this.categoryId) { this.attributes = []; return; }
-            const response = await fetch(`{{ url('/admin/categories') }}/${this.categoryId}/product-attributes`);
+            const categoryId = this.attributeCategoryId();
+            if (!categoryId) {
+                this.attributes = [];
+                return;
+            }
+
+            const response = await fetch(`{{ url('/admin/categories') }}/${categoryId}/product-attributes`);
             this.attributes = await response.json();
+        },
+        async onCategoryChange() {
+            await this.loadSubcategories();
+            await this.loadAttributes();
         }
     }"
-    x-init="if (!attributes.length && categoryId) { loadAttributes(); }"
+    x-init="if (parentCategoryId) { loadSubcategories().then(() => { if (!attributes.length) loadAttributes(); }); }"
 >
     <x-admin.tab-navigation :tabs="[
         'basic' => 'Basic Info',
@@ -40,14 +72,14 @@
         'attributes' => 'Attributes',
         'pricing' => 'Pricing',
         'inventory' => 'Inventory',
-        'status' => 'Status',
+        'tags' => 'Categories & Tags',
+        'variants' => 'Variants',
     ]">
         <div class="tab-pane fade show active" id="basic" role="tabpanel">
             <x-admin.form-card title="Product Information">
                 <div class="row g-3">
                     <div class="col-md-6"><x-admin.input name="name" label="Product Name" :value="$product->name" required="true" /></div>
-                    <div class="col-md-3"><x-admin.input name="sku" label="SKU" :value="$product->sku" required="true" /></div>
-                    <div class="col-md-3"><x-admin.input name="slug" label="Slug" :value="$product->slug" help="Auto-generated if blank." /></div>
+                    <div class="col-md-6"><x-admin.input name="sku" label="SKU ID" :value="$product->sku" required="true" /></div>
                     <div class="col-md-6">
                         <x-admin.select name="manufacturer_id" label="Manufacturer" required="true" :selected="$product->manufacturer_id">
                             @foreach($manufacturers as $manufacturer)
@@ -57,18 +89,28 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-medium text-dark">Category <span class="text-danger">*</span></label>
-                        <select name="category_id" class="form-select" required x-model="categoryId" @change="loadAttributes()">
+                        <select name="parent_category_id" class="form-select" required x-model="parentCategoryId" @change="onCategoryChange()">
                             <option value="">Select category</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->id }}" @selected(old('category_id', $product->category_id) === $category->id)>{{ $category->name }}</option>
+                            @foreach($parentCategories as $category)
+                                <option value="{{ $category->id }}" @selected(old('parent_category_id', $parentCategoryId) === $category->id)>{{ $category->name }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-4"><x-admin.input name="brand" label="Brand" :value="$product->brand" /></div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium text-dark">Subcategory <span class="text-danger">*</span></label>
+                        <select name="subcategory_id" class="form-select" x-model="subcategoryId" @change="loadAttributes()" :required="subcategories.length > 0">
+                            <option value="">Select subcategory</option>
+                            <template x-for="subcategory in subcategories" :key="subcategory.id">
+                                <option :value="subcategory.id" x-text="subcategory.name" :selected="subcategory.id === subcategoryId"></option>
+                            </template>
+                        </select>
+                        <div class="form-text" x-show="parentCategoryId && subcategories.length === 0">No subcategories available for this category.</div>
+                    </div>
+                    <div class="col-md-6"><x-admin.input name="brand" label="Brand" :value="$product->brand" required="true" /></div>
                     <div class="col-md-4"><x-admin.input name="base_price" label="Base Price (₹)" type="number" step="0.01" :value="$product->base_price" required="true" /></div>
                     <div class="col-md-4"><x-admin.input name="moq" label="MOQ" type="number" :value="$product->moq ?? 1" required="true" /></div>
-                    <div class="col-12"><x-admin.textarea name="short_description" label="Short Description" :value="$product->short_description" rows="2" /></div>
-                    <div class="col-12"><x-admin.textarea name="description" label="Description" :value="$product->description" rows="6" /></div>
+                    <div class="col-12"><x-admin.textarea name="short_description" label="Short Description" :value="$product->short_description" rows="2" required="true" /></div>
+                    <div class="col-12"><x-admin.textarea name="description" label="Description" :value="$product->description" rows="6" required="true" /></div>
                 </div>
             </x-admin.form-card>
         </div>
@@ -81,6 +123,7 @@
                             name="primary_image"
                             label="Primary Image"
                             accept="image/*"
+                            :required="!$product->exists"
                             :existing-images="$product->primary_image ? [storage_public_url($product->primary_image)] : []"
                         />
                     </div>
@@ -90,6 +133,7 @@
                             label="Gallery Images"
                             accept="image/*"
                             :multiple="true"
+                            :required="!$product->exists"
                             help="Upload multiple gallery images"
                         />
                     </div>
@@ -152,9 +196,27 @@
         </div>
 
         <div class="tab-pane fade" id="attributes" role="tabpanel">
-            <x-admin.form-card title="Dynamic Category Attributes" description="Attributes load automatically when you select a category.">
-                <template x-if="!categoryId">
-                    <p class="text-muted mb-0">Select a category to load attributes.</p>
+            <x-admin.form-card title="Dynamic Category Attributes" description="Additional attributes load automatically when you select a category.">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <x-admin.input name="grade" label="Grade" :value="$product->grade" required="true" />
+                    </div>
+                    <div class="col-md-4">
+                        <x-admin.input name="item_weight" label="Item Weight" type="number" step="0.01" :value="$product->item_weight" required="true" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-medium text-dark">Unit <span class="text-danger">*</span></label>
+                        <select name="weight_unit" class="form-select" required>
+                            <option value="">Select unit</option>
+                            @foreach(['kg' => 'kg', 'lbs' => 'lbs', 'grams' => 'grams'] as $value => $label)
+                                <option value="{{ $value }}" @selected(old('weight_unit', $product->weight_unit) === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <template x-if="!attributeCategoryId()">
+                    <p class="text-muted mb-0">Select a category to load additional attributes.</p>
                 </template>
                 <template x-for="attribute in attributes" :key="attribute.id">
                     <div class="mb-3">
@@ -196,22 +258,19 @@
         </div>
 
         <div class="tab-pane fade" id="pricing" role="tabpanel">
-            <x-admin.form-card title="Bulk Pricing Tiers">
+            <x-admin.form-card title="MOQ Vise Pricing">
                 <div class="d-flex justify-content-between mb-3">
                     <p class="text-muted small mb-0">Example: 1–9 → ₹1000, 10–20 → ₹800, 21–50 → ₹700, 51+ → ₹600</p>
                     <button type="button" class="btn btn-sm btn-outline-primary" @click="tiers.push({min_quantity:'',max_quantity:'',price:''})">Add Tier</button>
                 </div>
                 <template x-for="(tier, index) in tiers" :key="index">
                     <div class="row g-2 mb-2 align-items-center">
-                        <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][min_quantity]`" x-model="tier.min_quantity" placeholder="Min qty"></div>
+                        <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][min_quantity]`" x-model="tier.min_quantity" placeholder="Min qty" required></div>
                         <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][max_quantity]`" x-model="tier.max_quantity" placeholder="Max qty (blank = unlimited)"></div>
-                        <div class="col"><input class="form-control" type="number" min="0" step="0.01" :name="`pricing_tiers[${index}][price]`" x-model="tier.price" placeholder="Unit price ₹"></div>
-                        <div class="col-auto"><button type="button" class="btn btn-outline-danger" @click="tiers.splice(index,1)"><i class="bi bi-trash"></i></button></div>
+                        <div class="col"><input class="form-control" type="number" min="0" step="0.01" :name="`pricing_tiers[${index}][price]`" x-model="tier.price" placeholder="Unit price ₹" required></div>
+                        <div class="col-auto"><button type="button" class="btn btn-outline-danger" @click="tiers.splice(index,1)" x-show="tiers.length > 1"><i class="bi bi-trash"></i></button></div>
                     </div>
                 </template>
-            </x-admin.form-card>
-            <x-admin.form-card title="Special Offer">
-                <x-admin.textarea name="special_offer" label="Special Offer Text" :value="$product->special_offer" rows="3" help="Optional promotional message shown on the product page." />
             </x-admin.form-card>
         </div>
 
@@ -219,44 +278,49 @@
             <x-admin.form-card title="Inventory">
                 <div class="row g-3">
                     <div class="col-md-3">
-                        <label class="form-label">Stock Quantity</label>
-                        <input class="form-control" type="number" min="0" name="inventory[stock_quantity]" value="{{ old('inventory.stock_quantity', $product->inventory?->stock_quantity ?? 0) }}">
+                        <label class="form-label">Stock Quantity <span class="text-danger">*</span></label>
+                        <input class="form-control" type="number" min="0" name="inventory[stock_quantity]" value="{{ old('inventory.stock_quantity', $product->inventory?->stock_quantity ?? 0) }}" required>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Stock Status</label>
-                        <select class="form-select" name="inventory[stock_status]">
+                        <label class="form-label">Stock Status <span class="text-danger">*</span></label>
+                        <select class="form-select" name="inventory[stock_status]" required>
                             @foreach(['in_stock' => 'In Stock', 'out_of_stock' => 'Out of Stock', 'pre_order' => 'Pre Order'] as $value => $label)
                                 <option value="{{ $value }}" @selected(old('inventory.stock_status', $product->inventory?->stock_status ?? 'in_stock') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Lead Time (days)</label>
-                        <input class="form-control" type="number" min="0" name="inventory[lead_time_days]" value="{{ old('inventory.lead_time_days', $product->inventory?->lead_time_days) }}">
+                        <label class="form-label">Lead Time (days) <span class="text-danger">*</span></label>
+                        <input class="form-control" type="number" min="0" name="inventory[lead_time_days]" value="{{ old('inventory.lead_time_days', $product->inventory?->lead_time_days) }}" required>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Manufacturing Time (days)</label>
-                        <input class="form-control" type="number" min="0" name="inventory[manufacturing_time_days]" value="{{ old('inventory.manufacturing_time_days', $product->inventory?->manufacturing_time_days) }}">
+                        <label class="form-label">Manufacturing Time (days) <span class="text-danger">*</span></label>
+                        <input class="form-control" type="number" min="0" name="inventory[manufacturing_time_days]" value="{{ old('inventory.manufacturing_time_days', $product->inventory?->manufacturing_time_days) }}" required>
                     </div>
                 </div>
             </x-admin.form-card>
         </div>
 
-        <div class="tab-pane fade" id="status" role="tabpanel">
-            <x-admin.form-card title="Product Status">
+        <div class="tab-pane fade" id="tags" role="tabpanel">
+            <x-admin.form-card title="Categories and Tags">
                 <div class="row g-3">
-                    <div class="col-md-6">
-                        <x-admin.select
-                            name="status"
-                            label="Status"
-                            placeholder=""
-                            :selected="old('status', $product->status?->value ?? 'draft')"
-                            :options="collect($statuses)->mapWithKeys(fn ($status) => [$status->value => $status->label()])->all()"
-                        />
-                    </div>
+                    <div class="col-md-6"><x-admin.input name="target_audience" label="Target Audience" :value="$product->target_audience" required="true" /></div>
+                    <div class="col-md-6"><x-admin.input name="skill_level" label="Skill Level" :value="$product->skill_level" required="true" /></div>
+                    <div class="col-md-6"><x-admin.input name="sport_category" label="Sport/Category" :value="$product->sport_category" required="true" /></div>
+                    <div class="col-md-6"><x-admin.input name="age_group" label="Age Group" :value="$product->age_group" required="true" /></div>
                     <div class="col-12">
-                        <x-admin.textarea name="rejection_reason" label="Rejection Reason" :value="$product->rejection_reason" rows="3" />
+                        <x-admin.input name="product_tags" label="Product Tags" :value="$productTags" required="true" help="Separate tags with commas." />
                     </div>
+                </div>
+            </x-admin.form-card>
+        </div>
+
+        <div class="tab-pane fade" id="variants" role="tabpanel">
+            <x-admin.form-card title="Variants">
+                <div class="row g-3">
+                    <div class="col-md-4"><x-admin.input name="variant_color" label="Color" :value="$product->variant_color" required="true" /></div>
+                    <div class="col-md-4"><x-admin.input name="variant_material" label="Material" :value="$product->variant_material" required="true" /></div>
+                    <div class="col-md-4"><x-admin.input name="variant_size" label="Size" :value="$product->variant_size" required="true" /></div>
                 </div>
             </x-admin.form-card>
         </div>

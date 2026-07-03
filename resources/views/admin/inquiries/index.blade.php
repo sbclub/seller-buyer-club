@@ -73,7 +73,7 @@
             </table>
         </div>
         @if($inquiries->hasPages())
-            <div class="card-footer bg-white">{{ $inquiries->links() }}</div>
+            <x-pagination.footer :paginator="$inquiries" class="card-footer bg-white border-top px-3 py-3" />
         @endif
     </div>
 @endsection
