@@ -15,11 +15,19 @@ class MarketplaceHomeService
   /**
    * @return Collection<int, Manufacturer>
    */
-  public function featuredManufacturers(int $limit = 5): Collection
+  public function featuredManufacturers(int $limit = 4, int $productsPerManufacturer = 3): Collection
   {
       return Manufacturer::query()
           ->where('approval_status', ManufacturerApprovalStatus::Approved)
-          ->with(['addresses', 'documents'])
+          ->with([
+              'addresses',
+              'documents',
+              'products' => fn ($query) => $query
+                  ->approved()
+                  ->with(['category', 'pricingTiers', 'images', 'inventory'])
+                  ->latest()
+                  ->limit($productsPerManufacturer),
+          ])
           ->withCount(['products' => fn ($q) => $q->approved()])
           ->latest()
           ->limit($limit)

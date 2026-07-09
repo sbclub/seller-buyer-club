@@ -258,6 +258,24 @@ main { padding-top: var(--sbc-nav-height); }
 .sbc-card-meta { font-size: 0.85rem; color: var(--sbc-muted); }
 .sbc-price { font-weight: 800; color: var(--sbc-primary); font-size: 1.1rem; }
 
+.sbc-price-range {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+}
+
+.sbc-price-range .sbc-price {
+    font-size: 1rem;
+    color: var(--sbc-accent);
+}
+
+.sbc-price-range__sep {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--sbc-muted);
+}
+
 .sbc-badge {
     display: inline-block;
     padding: 0.25rem 0.65rem;

@@ -66,32 +66,61 @@
         </div>
     </section>
 
-    {{-- Stats bar --}}
-    <section class="sbc-stats-bar">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-6 col-md-3" data-aos="fade-up">
-                    <div class="sbc-stat-item">
-                        <strong data-count="{{ $platformStats['manufacturers'] }}">{{ number_format($platformStats['manufacturers']) }}</strong>
-                        <span>Verified Manufacturers</span>
+    {{-- Platform stats — Alibaba-inspired trust bar --}}
+    <section class="sbc-stats-alibaba" aria-label="Platform statistics">
+        <div class="sbc-stats-alibaba__band">
+            <div class="container">
+                <div class="sbc-stats-alibaba__inner">
+                    <div class="sbc-stats-alibaba__item" data-aos="fade-up">
+                        <div class="sbc-stats-alibaba__badge sbc-stats-alibaba__badge--verified">
+                            <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
+                            <span>Verified</span>
+                        </div>
+                        <div class="sbc-stats-alibaba__metric">
+                            <strong class="sbc-stats-alibaba__value" data-count="{{ $platformStats['manufacturers'] }}">{{ number_format($platformStats['manufacturers']) }}</strong>
+                            <span class="sbc-stats-alibaba__plus" aria-hidden="true">+</span>
+                        </div>
+                        <p class="sbc-stats-alibaba__label">Verified Manufacturers</p>
                     </div>
-                </div>
-                <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="80">
-                    <div class="sbc-stat-item">
-                        <strong data-count="{{ $platformStats['products'] }}">{{ number_format($platformStats['products']) }}</strong>
-                        <span>Approved Products</span>
+
+                    <div class="sbc-stats-alibaba__divider" aria-hidden="true"></div>
+
+                    <div class="sbc-stats-alibaba__item" data-aos="fade-up" data-aos-delay="60">
+                        <div class="sbc-stats-alibaba__badge">
+                            <i class="bi bi-box-seam" aria-hidden="true"></i>
+                        </div>
+                        <div class="sbc-stats-alibaba__metric">
+                            <strong class="sbc-stats-alibaba__value" data-count="{{ $platformStats['products'] }}">{{ number_format($platformStats['products']) }}</strong>
+                            <span class="sbc-stats-alibaba__plus" aria-hidden="true">+</span>
+                        </div>
+                        <p class="sbc-stats-alibaba__label">Approved Products</p>
                     </div>
-                </div>
-                <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="160">
-                    <div class="sbc-stat-item">
-                        <strong data-count="{{ $platformStats['categories'] }}">{{ number_format($platformStats['categories']) }}</strong>
-                        <span>Product Categories</span>
+
+                    <div class="sbc-stats-alibaba__divider" aria-hidden="true"></div>
+
+                    <div class="sbc-stats-alibaba__item" data-aos="fade-up" data-aos-delay="120">
+                        <div class="sbc-stats-alibaba__badge">
+                            <i class="bi bi-grid" aria-hidden="true"></i>
+                        </div>
+                        <div class="sbc-stats-alibaba__metric">
+                            <strong class="sbc-stats-alibaba__value" data-count="{{ $platformStats['categories'] }}">{{ number_format($platformStats['categories']) }}</strong>
+                            <span class="sbc-stats-alibaba__plus" aria-hidden="true">+</span>
+                        </div>
+                        <p class="sbc-stats-alibaba__label">Product Categories</p>
                     </div>
-                </div>
-                <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="240">
-                    <div class="sbc-stat-item">
-                        <strong>100%</strong>
-                        <span>Document Verified</span>
+
+                    <div class="sbc-stats-alibaba__divider" aria-hidden="true"></div>
+
+                    <div class="sbc-stats-alibaba__item" data-aos="fade-up" data-aos-delay="180">
+                        <div class="sbc-stats-alibaba__badge sbc-stats-alibaba__badge--verified">
+                            <i class="bi bi-file-earmark-check-fill" aria-hidden="true"></i>
+                            <span>Assessed</span>
+                        </div>
+                        <div class="sbc-stats-alibaba__metric">
+                            <strong class="sbc-stats-alibaba__value sbc-stats-alibaba__value--static">100</strong>
+                            <span class="sbc-stats-alibaba__percent" aria-hidden="true">%</span>
+                        </div>
+                        <p class="sbc-stats-alibaba__label">Document Verified</p>
                     </div>
                 </div>
             </div>
@@ -162,10 +191,10 @@
             @if($featuredManufacturers->isEmpty())
                 <p class="text-muted">No manufacturers available yet.</p>
             @else
-                <div class="row g-4">
+                <div class="sbc-mfg-featured-grid">
                     @foreach($featuredManufacturers as $manufacturer)
-                        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="{{ $loop->index * 80 }}">
-                            @include('marketplace.components.manufacturer-card', ['manufacturer' => $manufacturer])
+                        <div class="sbc-mfg-featured-grid__item" data-aos="fade-up" data-aos-delay="{{ $loop->index * 80 }}">
+                            @include('marketplace.components.manufacturer-featured-row', ['manufacturer' => $manufacturer])
                         </div>
                     @endforeach
                 </div>
@@ -173,16 +202,16 @@
         </div>
     </section>
 
-    {{-- Latest Products --}}
+    {{-- Explore Products --}}
     <section class="sbc-section">
         <div class="container">
             <div class="section-header d-flex flex-wrap justify-content-between align-items-end gap-3" data-aos="fade-up">
                 <div>
-                    <span class="section-eyebrow">Fresh Listings</span>
-                    <h2 class="section-title mb-2">Latest Products</h2>
-                    <p class="section-subtitle mb-0">Newly approved listings from verified manufacturers</p>
+                    <span class="section-eyebrow">Browse Catalog</span>
+                    <h2 class="section-title mb-2">Explore Products</h2>
+                    <p class="section-subtitle mb-0">Wholesale listings with transparent min–max bulk pricing</p>
                 </div>
-                <a href="{{ route('products.index') }}" class="btn btn-sbc-outline">View All Products</a>
+                <a href="{{ route('products.index') }}" class="btn btn-sbc-outline">Explore All Products</a>
             </div>
             @if($latestProducts->isEmpty())
                 <p class="text-muted">No products available yet.</p>
@@ -190,7 +219,7 @@
                 <div class="row g-4">
                     @foreach($latestProducts as $product)
                         <div class="col-sm-6 col-lg-4 col-xl-3" data-aos="fade-up" data-aos-delay="{{ $loop->index * 60 }}">
-                            @include('marketplace.components.product-card', ['product' => $product])
+                            @include('marketplace.components.product-card', ['product' => $product, 'showPriceRange' => true])
                         </div>
                     @endforeach
                 </div>

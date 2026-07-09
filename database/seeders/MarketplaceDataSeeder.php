@@ -47,73 +47,29 @@ class MarketplaceDataSeeder extends Seeder
 
     private function seedCategories(): void
     {
-        $definitions = [
-            'textiles-apparel' => [
-                'name' => 'Textiles & Apparel',
-                'description' => 'Fabrics, garments, and textile products for wholesale buyers.',
-                'attributes' => [
-                    ['name' => 'Material', 'slug' => 'material', 'type' => AttributeInputType::Select, 'options' => ['Cotton', 'Polyester', 'Blended', 'Silk']],
-                    ['name' => 'Size', 'slug' => 'size', 'type' => AttributeInputType::Select, 'options' => ['S', 'M', 'L', 'XL', 'XXL']],
-                    ['name' => 'GSM', 'slug' => 'gsm', 'type' => AttributeInputType::Number],
-                    ['name' => 'Color', 'slug' => 'color', 'type' => AttributeInputType::Color],
-                ],
-            ],
-            'electronics-components' => [
-                'name' => 'Electronics & Components',
-                'description' => 'Electronic parts, devices, and components for B2B procurement.',
-                'attributes' => [
-                    ['name' => 'Voltage', 'slug' => 'voltage', 'type' => AttributeInputType::Select, 'options' => ['110V', '220V', 'Dual Voltage']],
-                    ['name' => 'Warranty', 'slug' => 'warranty', 'type' => AttributeInputType::Select, 'options' => ['6 Months', '1 Year', '2 Years']],
-                    ['name' => 'Certification', 'slug' => 'certification', 'type' => AttributeInputType::Select, 'options' => ['BIS', 'CE', 'ISO', 'RoHS']],
-                ],
-            ],
-            'sports-fitness' => [
-                'name' => 'Sports & Fitness',
-                'description' => 'Sports equipment and fitness gear from verified manufacturers.',
-                'attributes' => [
-                    ['name' => 'Sport Type', 'slug' => 'sport-type', 'type' => AttributeInputType::Select, 'options' => ['Cricket', 'Football', 'Gym', 'Yoga', 'Outdoor']],
-                    ['name' => 'Age Group', 'slug' => 'age-group', 'type' => AttributeInputType::Select, 'options' => ['Kids', 'Youth', 'Adult', 'All Ages']],
-                    ['name' => 'Weight (kg)', 'slug' => 'weight-kg', 'type' => AttributeInputType::Number],
-                ],
-            ],
-            'home-kitchen' => [
-                'name' => 'Home & Kitchen',
-                'description' => 'Kitchenware, appliances, and home essentials at wholesale prices.',
-                'attributes' => [
-                    ['name' => 'Material', 'slug' => 'material', 'type' => AttributeInputType::Select, 'options' => ['Stainless Steel', 'Aluminium', 'Ceramic', 'Plastic']],
-                    ['name' => 'Capacity', 'slug' => 'capacity', 'type' => AttributeInputType::Text],
-                    ['name' => 'Dishwasher Safe', 'slug' => 'dishwasher-safe', 'type' => AttributeInputType::Checkbox, 'options' => ['Yes']],
-                ],
-            ],
-            'industrial-supplies' => [
-                'name' => 'Industrial Supplies',
-                'description' => 'Tools, machinery parts, and industrial equipment for businesses.',
-                'attributes' => [
-                    ['name' => 'Grade', 'slug' => 'grade', 'type' => AttributeInputType::Select, 'options' => ['Commercial', 'Industrial', 'Heavy Duty']],
-                    ['name' => 'Dimensions', 'slug' => 'dimensions', 'type' => AttributeInputType::Text],
-                    ['name' => 'Load Capacity (kg)', 'slug' => 'load-capacity', 'type' => AttributeInputType::Number],
-                ],
+        $attributeDefinitions = [
+            'cricket' => [
+                ['name' => 'Grade', 'slug' => 'grade', 'type' => AttributeInputType::Select, 'options' => ['English Willow', 'Kashmir Willow', 'Popular Willow']],
+                ['name' => 'Age Group', 'slug' => 'age-group', 'type' => AttributeInputType::Select, 'options' => ['Kids', 'Youth', 'Adult', 'All Ages']],
+                ['name' => 'Weight (kg)', 'slug' => 'weight-kg', 'type' => AttributeInputType::Number],
             ],
         ];
 
-        foreach ($definitions as $slug => $definition) {
-            $category = Category::query()->firstOrNew(['slug' => $slug]);
+        $categories = Category::query()->orderBy('sort_order')->orderBy('name')->get();
 
-            if (! $category->exists) {
-                $category->id = $this->newUuid();
+        foreach ($categories as $category) {
+            $this->categories[$category->slug] = $category;
+            $this->attributes[$category->slug] = [];
+        }
+
+        foreach ($attributeDefinitions as $slug => $definitions) {
+            $category = $this->categories[$slug] ?? null;
+
+            if (! $category) {
+                continue;
             }
 
-            $category->fill([
-                'name' => $definition['name'],
-                'description' => $definition['description'],
-                'sort_order' => count($this->categories) + 1,
-                'is_active' => true,
-            ])->save();
-
-            $this->categories[$slug] = $category;
-            $this->attributes[$slug] = [];
-
-            foreach ($definition['attributes'] as $index => $attributeDefinition) {
+            foreach ($definitions as $index => $attributeDefinition) {
                 $attribute = CategoryAttribute::query()->firstOrNew([
                     'category_id' => $category->id,
                     'slug' => $attributeDefinition['slug'],
@@ -156,44 +112,6 @@ class MarketplaceDataSeeder extends Seeder
     {
         $manufacturers = [
             [
-                'company_name' => 'Apex Textiles India',
-                'company_slug' => 'apex-textiles-india',
-                'email' => 'contact@apextextiles.in',
-                'password' => 'Manufacturer@123',
-                'business_type' => 'Textile Manufacturer',
-                'city' => 'Ahmedabad',
-                'state' => 'Gujarat',
-                'category' => 'textiles-apparel',
-                'logo' => 'feature-verified.jpg',
-                'banner' => 'hero-facility.jpg',
-                'products' => [
-                    ['name' => 'Premium Cotton T-Shirt', 'sku' => 'ATX-TS-001', 'price' => 189],
-                    ['name' => 'Polyester Sports Jersey', 'sku' => 'ATX-SJ-002', 'price' => 245],
-                    ['name' => 'Blended Polo Shirt', 'sku' => 'ATX-PS-003', 'price' => 320],
-                    ['name' => 'Cotton Kurta Fabric Roll', 'sku' => 'ATX-KF-004', 'price' => 450],
-                    ['name' => 'Silk Blend Saree Fabric', 'sku' => 'ATX-SF-005', 'price' => 890],
-                ],
-            ],
-            [
-                'company_name' => 'Nova Electronics Pvt Ltd',
-                'company_slug' => 'nova-electronics',
-                'email' => 'sales@novaelectronics.in',
-                'password' => 'Manufacturer@123',
-                'business_type' => 'Electronics Manufacturer',
-                'city' => 'Bengaluru',
-                'state' => 'Karnataka',
-                'category' => 'electronics-components',
-                'logo' => 'feature-catalog.jpg',
-                'banner' => 'mfg-banner-default.jpg',
-                'products' => [
-                    ['name' => 'LED Panel Light 24W', 'sku' => 'NOV-LED-001', 'price' => 420],
-                    ['name' => 'USB-C Power Adapter 65W', 'sku' => 'NOV-PA-002', 'price' => 680],
-                    ['name' => 'Industrial Relay Module', 'sku' => 'NOV-RL-003', 'price' => 350],
-                    ['name' => 'Smart Motion Sensor', 'sku' => 'NOV-MS-004', 'price' => 275],
-                    ['name' => 'PCB Assembly Board', 'sku' => 'NOV-PCB-005', 'price' => 1200],
-                ],
-            ],
-            [
                 'company_name' => 'FitPro Sports Manufacturing',
                 'company_slug' => 'fitpro-sports',
                 'email' => 'info@fitprosports.in',
@@ -201,53 +119,16 @@ class MarketplaceDataSeeder extends Seeder
                 'business_type' => 'Sports Goods Manufacturer',
                 'city' => 'Ludhiana',
                 'state' => 'Punjab',
-                'category' => 'sports-fitness',
+                'category' => 'bats',
+                'attribute_category' => 'cricket',
                 'logo' => 'feature-network.jpg',
                 'banner' => 'showcase-team.jpg',
                 'products' => [
-                    ['name' => 'Professional Cricket Bat', 'sku' => 'FIT-CB-001', 'price' => 1450],
-                    ['name' => 'Training Football Size 5', 'sku' => 'FIT-FB-002', 'price' => 380],
-                    ['name' => 'Adjustable Dumbbell Set', 'sku' => 'FIT-DB-003', 'price' => 2200],
-                    ['name' => 'Yoga Mat Premium', 'sku' => 'FIT-YM-004', 'price' => 290],
-                    ['name' => 'Outdoor Camping Tent', 'sku' => 'FIT-CT-005', 'price' => 3500],
-                ],
-            ],
-            [
-                'company_name' => 'KitchenCraft India',
-                'company_slug' => 'kitchencraft-india',
-                'email' => 'hello@kitchencraft.in',
-                'password' => 'Manufacturer@123',
-                'business_type' => 'Kitchenware Manufacturer',
-                'city' => 'New Delhi',
-                'state' => 'Delhi',
-                'category' => 'home-kitchen',
-                'logo' => 'feature-pricing.jpg',
-                'banner' => 'step-connect.jpg',
-                'products' => [
-                    ['name' => 'Stainless Steel Cookware Set', 'sku' => 'KIT-CW-001', 'price' => 1850],
-                    ['name' => 'Non-Stick Frying Pan 28cm', 'sku' => 'KIT-FP-002', 'price' => 520],
-                    ['name' => 'Ceramic Dinner Set 24pc', 'sku' => 'KIT-DS-003', 'price' => 2400],
-                    ['name' => 'Insulated Water Bottle 1L', 'sku' => 'KIT-WB-004', 'price' => 180],
-                    ['name' => 'Commercial Blender 2L', 'sku' => 'KIT-BL-005', 'price' => 4200],
-                ],
-            ],
-            [
-                'company_name' => 'Bharat Industrial Tools',
-                'company_slug' => 'bharat-industrial-tools',
-                'email' => 'orders@bharattools.in',
-                'password' => 'Manufacturer@123',
-                'business_type' => 'Industrial Equipment Supplier',
-                'city' => 'Pune',
-                'state' => 'Maharashtra',
-                'category' => 'industrial-supplies',
-                'logo' => 'feature-security.jpg',
-                'banner' => 'hero-b2b-trade.jpg',
-                'products' => [
-                    ['name' => 'Heavy Duty Wrench Set', 'sku' => 'BHT-WS-001', 'price' => 980],
-                    ['name' => 'Industrial Safety Helmet', 'sku' => 'BHT-SH-002', 'price' => 320],
-                    ['name' => 'Hydraulic Floor Jack 3T', 'sku' => 'BHT-FJ-003', 'price' => 5600],
-                    ['name' => 'Steel Storage Rack 5-Tier', 'sku' => 'BHT-SR-004', 'price' => 4100],
-                    ['name' => 'Pallet Truck 2.5T', 'sku' => 'BHT-PT-005', 'price' => 18500],
+                    ['name' => 'Professional Cricket Bat', 'sku' => 'FIT-CB-001', 'price' => 1450, 'category' => 'bats', 'attribute_category' => 'cricket'],
+                    ['name' => 'Training Football Size 5', 'sku' => 'FIT-FB-002', 'price' => 380, 'category' => 'footballs', 'attribute_category' => 'football'],
+                    ['name' => 'Adjustable Dumbbell Set', 'sku' => 'FIT-DB-003', 'price' => 2200, 'category' => 'dumbbells', 'attribute_category' => 'gym'],
+                    ['name' => 'Yoga Mat Premium', 'sku' => 'FIT-YM-004', 'price' => 290, 'category' => 'mats', 'attribute_category' => 'yoga'],
+                    ['name' => 'Outdoor Camping Tent', 'sku' => 'FIT-CT-005', 'price' => 3500, 'category' => 'tents', 'attribute_category' => 'outdoor'],
                 ],
             ],
         ];
@@ -355,10 +236,20 @@ class MarketplaceDataSeeder extends Seeder
             ]);
         }
 
-        $category = $this->categories[$data['category']];
-        $categoryAttributes = $this->attributes[$data['category']];
+        $defaultCategory = $this->categories[$data['category']] ?? null;
+        $defaultAttributeCategorySlug = $data['attribute_category'] ?? $data['category'];
+        $defaultCategoryAttributes = $this->attributes[$defaultAttributeCategorySlug] ?? [];
 
         foreach ($data['products'] as $productIndex => $productData) {
+            $categorySlug = $productData['category'] ?? $data['category'];
+            $attributeCategorySlug = $productData['attribute_category'] ?? $data['attribute_category'] ?? $categorySlug;
+            $category = $this->categories[$categorySlug] ?? $defaultCategory;
+            $categoryAttributes = $this->attributes[$attributeCategorySlug] ?? $defaultCategoryAttributes;
+
+            if (! $category) {
+                continue;
+            }
+
             $slug = Str::slug($productData['name']);
             $imageFile = ['feature-catalog.jpg', 'feature-pricing.jpg', 'feature-network.jpg', 'feature-security.jpg', 'feature-support.jpg'][$productIndex % 5];
             $imagePath = $this->copyToStorage(

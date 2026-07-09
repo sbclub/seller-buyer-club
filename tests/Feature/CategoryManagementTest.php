@@ -72,8 +72,8 @@ class CategoryManagementTest extends TestCase
     {
         $parent = Category::create(['name' => 'Sports', 'slug' => 'sports', 'is_active' => true]);
         $child = Category::create([
-            'name' => 'Cricket',
-            'slug' => 'cricket',
+            'name' => 'Badminton',
+            'slug' => 'badminton',
             'parent_id' => $parent->id,
             'is_active' => true,
         ]);
@@ -82,7 +82,7 @@ class CategoryManagementTest extends TestCase
             ->get(route('admin.categories.show', $parent))
             ->assertOk()
             ->assertSee('Sports')
-            ->assertSee('Cricket')
+            ->assertSee('Badminton')
             ->assertSee('Child Categories')
             ->assertSee('Activity Log');
     }
