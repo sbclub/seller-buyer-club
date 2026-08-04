@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
@@ -123,6 +124,63 @@ class ManufacturerManagementTest extends TestCase
             'action' => 'under_review',
         ]);
         $this->assertTrue(Activity::forSubject($manufacturer)->exists());
+    }
+
+    public function test_admin_can_register_a_manufacturer_and_create_its_login_account(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.manufacturers.create'))
+            ->assertOk()
+            ->assertSee('Manufacturer Login Account')
+            ->assertSee('WhatsApp Number')
+            ->assertSee('Aadhar Card Number')
+            ->assertSee('Nature of Products');
+
+        $response = $this->actingAs($this->admin)->post(route('admin.manufacturers.store'), [
+            'manage_user_account' => true,
+            'contact_person_name' => 'Admin Created Supplier',
+            'email' => 'admin-created@sbc.test',
+            'phone' => '9988776655',
+            'alternate_phone' => '9988776644',
+            'whatsapp_number' => '9988776633',
+            'password' => 'Password@123',
+            'password_confirmation' => 'Password@123',
+            'company_name' => 'Admin Created Manufacturing',
+            'brand_name' => 'AdminMade',
+            'brand_logo' => UploadedFile::fake()->image('brand.png'),
+            'business_type' => 'private_limited',
+            'gst_number' => '27AABCU9603A1Z5',
+            'pan_number' => 'AABCU9603A',
+            'aadhar_number' => '123456789012',
+            'is_product_customizable' => true,
+            'established_year' => 2020,
+            'employee_count' => 25,
+            'registered_address' => [
+                'address_line_1' => 'Industrial Estate 5',
+                'city' => 'Pune',
+                'state' => 'Maharashtra',
+                'country' => 'India',
+                'postal_code' => '411001',
+            ],
+            'nature_of_products' => 'Industrial components',
+            'manufacturing_location' => 'Pune, Maharashtra',
+            'selling_on_other_platforms' => false,
+            'approval_status' => ManufacturerApprovalStatus::Approved->value,
+        ]);
+
+        $manufacturer = Manufacturer::where('company_name', 'Admin Created Manufacturing')->firstOrFail();
+        $user = User::where('email', 'admin-created@sbc.test')->firstOrFail();
+
+        $response->assertRedirect(route('admin.manufacturers.show', $manufacturer));
+        $this->assertSame($user->id, $manufacturer->user_id);
+        $this->assertTrue($user->hasRole('Manufacturer'));
+        $this->assertSame('active', $user->status);
+        $this->assertTrue(Hash::check('Password@123', $user->password));
+        $this->assertSame('AdminMade', $manufacturer->brand_name);
+        $this->assertSame('9988776633', $manufacturer->whatsapp_number);
+        Storage::disk('public')->assertExists($manufacturer->brand_logo);
     }
 
     public function test_admin_can_update_manufacturer_status_via_workflow_action(): void

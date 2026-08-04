@@ -9,7 +9,6 @@ use App\Http\Requests\Admin\ManufacturerStoreRequest;
 use App\Http\Requests\Admin\ManufacturerUpdateRequest;
 use App\Http\Requests\Admin\ManufacturerUpdateStatusRequest;
 use App\Models\Manufacturer;
-use App\Models\User;
 use App\Services\Admin\ManufacturerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -39,7 +38,6 @@ class ManufacturerController extends Controller
 
         return view('admin.manufacturers.create', [
             'manufacturer' => new Manufacturer,
-            'users' => User::whereDoesntHave('manufacturer')->orderBy('name')->get(),
             'statuses' => ManufacturerApprovalStatus::cases(),
         ]);
     }
@@ -89,10 +87,6 @@ class ManufacturerController extends Controller
 
         return view('admin.manufacturers.edit', [
             'manufacturer' => $manufacturer,
-            'users' => User::whereDoesntHave('manufacturer')
-                ->orWhere('id', $manufacturer->user_id)
-                ->orderBy('name')
-                ->get(),
             'statuses' => ManufacturerApprovalStatus::cases(),
         ]);
     }

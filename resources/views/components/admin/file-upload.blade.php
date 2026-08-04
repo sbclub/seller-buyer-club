@@ -30,8 +30,7 @@
                x-ref="fileInput"
                accept="{{ $accept }}"
                {{ $multiple ? 'multiple' : '' }}
-               @change="handleInputChange($event)"
-               {{ $required ? 'required' : '' }}>
+               @change="handleInputChange($event)">
 
         <div class="text-center py-4 cursor-pointer" @click="$refs.fileInput.click()">
             <i class="bi bi-cloud-arrow-up fs-1 text-muted mb-2"></i>
@@ -70,6 +69,10 @@
             </div>
         </template>
     </div>
+
+    @error($name)
+        <div class="text-danger small mt-1">{{ $message }}</div>
+    @enderror
 </div>
 
 @once

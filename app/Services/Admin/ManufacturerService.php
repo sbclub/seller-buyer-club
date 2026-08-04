@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Enums\ManufacturerApprovalStatus;
 use App\Enums\ManufacturerDocumentType;
+use App\Enums\UserStatus;
 use App\Models\Manufacturer;
 use App\Models\ManufacturerAddress;
 use App\Models\ManufacturerDocument;
@@ -12,8 +13,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class ManufacturerService
 {
@@ -73,12 +76,47 @@ class ManufacturerService
 
   public function create(array $data): Manufacturer
   {
-      return $this->persist(new Manufacturer, $data);
+      return DB::transaction(function () use ($data) {
+          $createdAccount = false;
+
+          if (blank($data['user_id'] ?? null)) {
+              Role::firstOrCreate(['name' => 'Manufacturer', 'guard_name' => 'web']);
+
+              $user = \App\Models\User::query()->create([
+                  'name' => $data['contact_person_name'],
+                  'email' => $data['email'],
+                  'phone' => $data['phone'],
+                  'password' => $data['password'],
+                  'status' => $this->userStatusForApproval($data['approval_status'] ?? ManufacturerApprovalStatus::Pending->value),
+                  'email_verified_at' => now(),
+              ]);
+              $user->assignRole('Manufacturer');
+
+              $data['user_id'] = $user->id;
+              $createdAccount = true;
+          } else {
+              $user = \App\Models\User::query()->findOrFail($data['user_id']);
+              Role::firstOrCreate(['name' => 'Manufacturer', 'guard_name' => 'web']);
+              $user->assignRole('Manufacturer');
+          }
+
+          if ($createdAccount || ($data['manage_user_account'] ?? false)) {
+              $this->syncUserAccount($user, $data);
+          }
+
+          return $this->persist(new Manufacturer, $data);
+      });
   }
 
   public function update(Manufacturer $manufacturer, array $data): Manufacturer
   {
-      return $this->persist($manufacturer, $data);
+      return DB::transaction(function () use ($manufacturer, $data) {
+          if ($data['manage_user_account'] ?? false) {
+              $this->syncUserAccount($manufacturer->user, $data);
+          }
+
+          return $this->persist($manufacturer, $data);
+      });
   }
 
   public function updateStatus(Manufacturer $manufacturer, string $status, ?string $remarks = null): Manufacturer
@@ -101,6 +139,12 @@ class ManufacturerService
           }
 
           $manufacturer->save();
+
+          if ($manufacturer->user) {
+              $manufacturer->user->update([
+                  'status' => $this->userStatusForApproval($status),
+              ]);
+          }
 
           $this->recordStatusChange($manufacturer, $previousStatus, $status, $remarks);
 
@@ -128,6 +172,9 @@ class ManufacturerService
               $data['social_links'],
               $data['documents'],
               $data['status_remarks'],
+              $data['manage_user_account'],
+              $data['password'],
+              $data['password_confirmation'],
           );
 
           if (($data['company_logo'] ?? null) instanceof UploadedFile) {
@@ -148,7 +195,12 @@ class ManufacturerService
                   : (string) $manufacturer->approval_status)
               : null;
 
-          $data['company_slug'] = $data['company_slug'] ?? Str::slug($data['company_name']);
+          if (blank($data['company_slug'] ?? null)) {
+              $data['company_slug'] = $this->resolveUniqueSlug(
+                  $data['company_name'],
+                  $manufacturer->exists ? $manufacturer->id : null,
+              );
+          }
           $newStatus = $data['approval_status'] ?? ManufacturerApprovalStatus::Pending->value;
 
           if ($newStatus === ManufacturerApprovalStatus::Approved->value && $previousStatus !== ManufacturerApprovalStatus::Approved->value) {
@@ -182,6 +234,54 @@ class ManufacturerService
 
           return $manufacturer->refresh();
       });
+  }
+
+  private function syncUserAccount(\App\Models\User $user, array $data): void
+  {
+      $account = [
+          'name' => $data['contact_person_name'],
+          'email' => $data['email'],
+          'phone' => $data['phone'],
+      ];
+
+      if (filled($data['password'] ?? null)) {
+          $account['password'] = Hash::make($data['password']);
+      }
+
+      if (isset($data['approval_status'])) {
+          $account['status'] = $this->userStatusForApproval($data['approval_status']);
+      }
+
+      $user->update($account);
+  }
+
+  private function resolveUniqueSlug(string $companyName, ?string $ignoreManufacturerId = null): string
+  {
+      $base = Str::slug($companyName) ?: 'manufacturer';
+      $slug = $base;
+      $suffix = 2;
+
+      while (Manufacturer::withTrashed()
+          ->where('company_slug', $slug)
+          ->when($ignoreManufacturerId, fn ($query) => $query->whereKeyNot($ignoreManufacturerId))
+          ->exists()) {
+          $slug = "{$base}-{$suffix}";
+          $suffix++;
+      }
+
+      return $slug;
+  }
+
+  private function userStatusForApproval(string|ManufacturerApprovalStatus $status): string
+  {
+      $value = $status instanceof ManufacturerApprovalStatus ? $status->value : $status;
+
+      return match ($value) {
+          ManufacturerApprovalStatus::Approved->value => UserStatus::ACTIVE->value,
+          ManufacturerApprovalStatus::Rejected->value => UserStatus::REJECTED->value,
+          ManufacturerApprovalStatus::Suspended->value => UserStatus::SUSPENDED->value,
+          default => UserStatus::PENDING->value,
+      };
   }
 
   private function syncAddress(Manufacturer $manufacturer, string $type, array $address): void

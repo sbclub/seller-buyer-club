@@ -91,4 +91,29 @@ class ManufacturerServiceTest extends TestCase
             'performed_by' => $admin->id,
         ]);
     }
+
+    public function test_create_generates_a_unique_slug_for_duplicate_company_names(): void
+    {
+        $firstUser = User::factory()->create(['phone' => '9444444441']);
+        $secondUser = User::factory()->create(['phone' => '9444444442']);
+
+        $first = $this->service->create([
+            'user_id' => $firstUser->id,
+            'company_name' => 'Shared Company Name',
+            'contact_person_name' => $firstUser->name,
+            'phone' => $firstUser->phone,
+            'email' => $firstUser->email,
+        ]);
+
+        $second = $this->service->create([
+            'user_id' => $secondUser->id,
+            'company_name' => 'Shared Company Name',
+            'contact_person_name' => $secondUser->name,
+            'phone' => $secondUser->phone,
+            'email' => $secondUser->email,
+        ]);
+
+        $this->assertSame('shared-company-name', $first->company_slug);
+        $this->assertSame('shared-company-name-2', $second->company_slug);
+    }
 }

@@ -3,7 +3,7 @@
 @section('title', 'Add Manufacturer')
 
 @section('content')
-    <x-admin.page-header title="Add Manufacturer" description="Create a supplier profile with addresses, tax details, and documents." />
+    <x-admin.page-header title="Register Manufacturer" description="Create the manufacturer login account and complete the same onboarding profile available on the frontend." />
 
     <form method="POST" action="{{ route('admin.manufacturers.store') }}" enctype="multipart/form-data">
         @csrf

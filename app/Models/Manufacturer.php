@@ -28,6 +28,8 @@ class Manufacturer extends Model
         return [
             'approved_at' => 'datetime',
             'annual_turnover' => 'decimal:2',
+            'is_product_customizable' => 'boolean',
+            'selling_on_other_platforms' => 'boolean',
             'approval_status' => ManufacturerApprovalStatus::class,
         ];
     }

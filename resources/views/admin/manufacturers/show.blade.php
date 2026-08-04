@@ -11,14 +11,21 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    @if($manufacturer->logoUrl())
+    @if($manufacturer->logoUrl() || $manufacturer->brand_logo)
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body d-flex align-items-center gap-3">
-                <img src="{{ $manufacturer->logoUrl() }}" alt="{{ $manufacturer->company_name }} logo" class="rounded border" style="width:80px;height:80px;object-fit:cover">
-                <div>
-                    <div class="fw-semibold">{{ $manufacturer->company_name }}</div>
-                    <div class="small text-muted">Company logo</div>
-                </div>
+            <div class="card-body d-flex align-items-center gap-4 flex-wrap">
+                @if($manufacturer->brand_logo)
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="{{ storage_public_url($manufacturer->brand_logo) }}" alt="{{ $manufacturer->brand_name }} brand logo" class="rounded border" style="width:80px;height:80px;object-fit:cover">
+                        <div><div class="fw-semibold">{{ $manufacturer->brand_name ?: $manufacturer->company_name }}</div><div class="small text-muted">Brand logo</div></div>
+                    </div>
+                @endif
+                @if($manufacturer->logoUrl())
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="{{ $manufacturer->logoUrl() }}" alt="{{ $manufacturer->company_name }} logo" class="rounded border" style="width:80px;height:80px;object-fit:cover">
+                        <div><div class="fw-semibold">{{ $manufacturer->company_name }}</div><div class="small text-muted">Company logo</div></div>
+                    </div>
+                @endif
             </div>
         </div>
     @endif
@@ -97,14 +104,37 @@
                     <dd class="col-sm-8">{{ $manufacturer->user?->name }} — {{ $manufacturer->user?->email }}</dd>
                     <dt class="col-sm-4">Email / Phone</dt>
                     <dd class="col-sm-8">{{ $manufacturer->email }} · {{ $manufacturer->phone }}</dd>
+                    <dt class="col-sm-4">Alternate / WhatsApp</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->alternate_phone ?: '—' }} / {{ $manufacturer->whatsapp_number ?: '—' }}</dd>
+                    <dt class="col-sm-4">Brand</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->brand_name ?: '—' }}</dd>
                     <dt class="col-sm-4">Website</dt>
                     <dd class="col-sm-8">@if($manufacturer->website)<a href="{{ $manufacturer->website }}" target="_blank">{{ $manufacturer->website }}</a>@else — @endif</dd>
                     <dt class="col-sm-4">Business Type</dt>
                     <dd class="col-sm-8">{{ $manufacturer->business_type ?: '—' }}</dd>
                     <dt class="col-sm-4">GST / PAN</dt>
                     <dd class="col-sm-8">{{ $manufacturer->gst_number ?: '—' }} / {{ $manufacturer->pan_number ?: '—' }}</dd>
+                    <dt class="col-sm-4">Aadhar</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->aadhar_number ?: '—' }}</dd>
+                    <dt class="col-sm-4">Trademark / MSME</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->trademark_certificate_number ?: '—' }} / {{ $manufacturer->msme_registration_number ?: '—' }}</dd>
                     <dt class="col-sm-4">Description</dt>
                     <dd class="col-sm-8">{{ $manufacturer->business_description ?: '—' }}</dd>
+                </dl>
+            </x-admin.form-card>
+
+            <x-admin.form-card title="Manufacturing Operations">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Nature of Products</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->nature_of_products ?: '—' }}</dd>
+                    <dt class="col-sm-4">Manufacturing Location</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->manufacturing_location ?: '—' }}</dd>
+                    <dt class="col-sm-4">Product Customizable</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->is_product_customizable ? 'Yes' : 'No' }}</dd>
+                    <dt class="col-sm-4">Other Platforms</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->selling_on_other_platforms ? 'Yes' : 'No' }}</dd>
+                    <dt class="col-sm-4">Established / Employees</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->established_year ?: '—' }} / {{ $manufacturer->employee_count ?: '—' }}</dd>
                 </dl>
             </x-admin.form-card>
 

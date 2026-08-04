@@ -32,7 +32,10 @@
                     <span>Manufacturers</span>
                 </a>
                 <ul class="collapse sidebar-submenu" id="mfgMenu">
-                    <li><a href="{{ route('admin.manufacturers.index') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturers.*') ? 'active' : '' }}">All Manufacturers</a></li>
+                    <li><a href="{{ route('admin.manufacturers.index') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturers.index', 'admin.manufacturers.show', 'admin.manufacturers.edit') ? 'active' : '' }}">All Manufacturers</a></li>
+                    @can('manufacturer.create')
+                        <li><a href="{{ route('admin.manufacturers.create') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturers.create') ? 'active' : '' }}">Register Manufacturer</a></li>
+                    @endcan
                     <li><a href="{{ route('admin.manufacturers.index', ['approval_status' => 'pending']) }}" class="sidebar-link {{ request('approval_status') === 'pending' ? 'active' : '' }}">Pending Approval</a></li>
                     <li><a href="#" class="sidebar-link">Documents Verification</a></li>
                     <li><a href="#" class="sidebar-link">Verification History</a></li>
