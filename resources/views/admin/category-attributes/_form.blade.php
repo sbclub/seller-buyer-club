@@ -72,10 +72,10 @@
         <template x-for="(option, index) in options" :key="index">
             <div class="row g-2 mb-2 align-items-center">
                 <div class="col-md-5">
-                    <input class="form-control" type="text" :name="`options[${index}][label]`" x-model="option.label" placeholder="Label (e.g. Red)" :required="needsOptions()">
+                    <input class="form-control" type="text" :name="`options[${index}][label]`" x-model="option.label" placeholder="Label (e.g. Red)" :required="needsOptions()" :disabled="!needsOptions()">
                 </div>
                 <div class="col-md-5">
-                    <input class="form-control" type="text" :name="`options[${index}][value]`" x-model="option.value" placeholder="Value (e.g. red)" :required="needsOptions()">
+                    <input class="form-control" type="text" :name="`options[${index}][value]`" x-model="option.value" placeholder="Value (e.g. red)" :required="needsOptions()" :disabled="!needsOptions()">
                 </div>
                 <div class="col-md-2 text-end">
                     <button type="button" class="btn btn-outline-danger" @click="options.splice(index, 1)" x-show="options.length > 1">

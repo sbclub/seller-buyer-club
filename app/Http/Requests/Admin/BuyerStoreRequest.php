@@ -18,6 +18,19 @@ class BuyerStoreRequest extends FormRequest
         return $this->baseRules();
     }
 
+    protected function prepareForValidation(): void
+    {
+        $contacts = array_values(array_filter($this->input('contacts', []), function ($contact, $index) {
+            if ($index === 0) {
+                return true;
+            }
+
+            return collect($contact)->except('is_primary')->filter(fn ($value) => trim((string) $value) !== '')->isNotEmpty();
+        }, ARRAY_FILTER_USE_BOTH));
+
+        $this->merge(['contacts' => $contacts]);
+    }
+
     /**
      * @return array<string, mixed>
      */

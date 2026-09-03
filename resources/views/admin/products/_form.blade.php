@@ -157,7 +157,7 @@
                 @endif
             </x-admin.form-card>
 
-            <x-admin.form-card title="Product Videos">
+            <x-admin.form-card title="Product Videos" description="At least one video URL or file is required.">
                 <template x-for="(video, index) in videos" :key="index">
                     <div class="row g-2 mb-3 align-items-end">
                         <template x-if="video.id">
@@ -168,7 +168,7 @@
                             <input class="form-control" type="text" :name="`videos[${index}][title]`" x-model="video.title" placeholder="Video title">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Video URL</label>
+                            <label class="form-label">Video URL <span class="text-danger" x-show="index === 0">*</span></label>
                             <input class="form-control" type="url" :name="`videos[${index}][video_url]`" x-model="video.video_url" placeholder="https://youtube.com/...">
                         </div>
                         <div class="col-md-3">
