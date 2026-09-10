@@ -78,18 +78,18 @@
         <div class="tab-pane fade show active" id="basic" role="tabpanel">
             <x-admin.form-card title="Product Information">
                 <div class="row g-3">
-                    <div class="col-md-6"><x-admin.input name="name" label="Product Name" :value="$product->name" required="true" /></div>
-                    <div class="col-md-6"><x-admin.input name="sku" label="SKU ID" :value="$product->sku" required="true" /></div>
+                    <div class="col-md-6"><x-admin.input name="name" label="Product Name" :value="$product->name" /></div>
+                    <div class="col-md-6"><x-admin.input name="sku" label="SKU ID" :value="$product->sku" /></div>
                     <div class="col-md-6">
-                        <x-admin.select name="manufacturer_id" label="Manufacturer" required="true" :selected="$product->manufacturer_id">
+                        <x-admin.select name="manufacturer_id" label="Manufacturer" :selected="$product->manufacturer_id">
                             @foreach($manufacturers as $manufacturer)
                                 <option value="{{ $manufacturer->id }}" @selected(old('manufacturer_id', $product->manufacturer_id) === $manufacturer->id)>{{ $manufacturer->company_name }}</option>
                             @endforeach
                         </x-admin.select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-medium text-dark">Category <span class="text-danger">*</span></label>
-                        <select name="parent_category_id" class="form-select" required x-model="parentCategoryId" @change="onCategoryChange()">
+                        <label class="form-label fw-medium text-dark">Category</label>
+                        <select name="parent_category_id" class="form-select" x-model="parentCategoryId" @change="onCategoryChange()">
                             <option value="">Select category</option>
                             @foreach($parentCategories as $category)
                                 <option value="{{ $category->id }}" @selected(old('parent_category_id', $parentCategoryId) === $category->id)>{{ $category->name }}</option>
@@ -97,8 +97,8 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-medium text-dark">Subcategory <span class="text-danger">*</span></label>
-                        <select name="subcategory_id" class="form-select" x-model="subcategoryId" @change="loadAttributes()" :required="subcategories.length > 0">
+                        <label class="form-label fw-medium text-dark">Subcategory</label>
+                        <select name="subcategory_id" class="form-select" x-model="subcategoryId" @change="loadAttributes()">
                             <option value="">Select subcategory</option>
                             <template x-for="subcategory in subcategories" :key="subcategory.id">
                                 <option :value="subcategory.id" x-text="subcategory.name" :selected="subcategory.id === subcategoryId"></option>
@@ -106,11 +106,11 @@
                         </select>
                         <div class="form-text" x-show="parentCategoryId && subcategories.length === 0">No subcategories available for this category.</div>
                     </div>
-                    <div class="col-md-6"><x-admin.input name="brand" label="Brand" :value="$product->brand" required="true" /></div>
-                    <div class="col-md-4"><x-admin.input name="base_price" label="Base Price (₹)" type="number" step="0.01" :value="$product->base_price" required="true" /></div>
-                    <div class="col-md-4"><x-admin.input name="moq" label="MOQ" type="number" :value="$product->moq ?? 1" required="true" /></div>
-                    <div class="col-12"><x-admin.textarea name="short_description" label="Short Description" :value="$product->short_description" rows="2" required="true" /></div>
-                    <div class="col-12"><x-admin.textarea name="description" label="Description" :value="$product->description" rows="6" required="true" /></div>
+                    <div class="col-md-6"><x-admin.input name="brand" label="Brand" :value="$product->brand" /></div>
+                    <div class="col-md-4"><x-admin.input name="base_price" label="Base Price (₹)" type="number" step="0.01" :value="$product->base_price" /></div>
+                    <div class="col-md-4"><x-admin.input name="moq" label="MOQ" type="number" :value="$product->moq ?? 1" /></div>
+                    <div class="col-12"><x-admin.textarea name="short_description" label="Short Description" :value="$product->short_description" rows="2" /></div>
+                    <div class="col-12"><x-admin.textarea name="description" label="Description" :value="$product->description" rows="6" /></div>
                 </div>
             </x-admin.form-card>
         </div>
@@ -123,7 +123,6 @@
                             name="primary_image"
                             label="Primary Image"
                             accept="image/*"
-                            :required="!$product->exists"
                             :existing-images="$product->primary_image ? [storage_public_url($product->primary_image)] : []"
                         />
                     </div>
@@ -133,7 +132,6 @@
                             label="Gallery Images"
                             accept="image/*"
                             :multiple="true"
-                            :required="!$product->exists"
                             help="Upload multiple gallery images"
                         />
                     </div>
@@ -157,7 +155,7 @@
                 @endif
             </x-admin.form-card>
 
-            <x-admin.form-card title="Product Videos" description="At least one video URL or file is required.">
+            <x-admin.form-card title="Product Videos" description="Optional video URL or file uploads.">
                 <template x-for="(video, index) in videos" :key="index">
                     <div class="row g-2 mb-3 align-items-end">
                         <template x-if="video.id">
@@ -168,7 +166,7 @@
                             <input class="form-control" type="text" :name="`videos[${index}][title]`" x-model="video.title" placeholder="Video title">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Video URL <span class="text-danger" x-show="index === 0">*</span></label>
+                            <label class="form-label">Video URL</label>
                             <input class="form-control" type="url" :name="`videos[${index}][video_url]`" x-model="video.video_url" placeholder="https://youtube.com/...">
                         </div>
                         <div class="col-md-3">
@@ -199,14 +197,14 @@
             <x-admin.form-card title="Dynamic Category Attributes" description="Additional attributes load automatically when you select a category.">
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
-                        <x-admin.input name="grade" label="Grade" :value="$product->grade" required="true" />
+                        <x-admin.input name="grade" label="Grade" :value="$product->grade" />
                     </div>
                     <div class="col-md-4">
-                        <x-admin.input name="item_weight" label="Item Weight" type="number" step="0.01" :value="$product->item_weight" required="true" />
+                        <x-admin.input name="item_weight" label="Item Weight" type="number" step="0.01" :value="$product->item_weight" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-medium text-dark">Unit <span class="text-danger">*</span></label>
-                        <select name="weight_unit" class="form-select" required>
+                        <label class="form-label fw-medium text-dark">Unit</label>
+                        <select name="weight_unit" class="form-select">
                             <option value="">Select unit</option>
                             @foreach(['kg' => 'kg', 'lbs' => 'lbs', 'grams' => 'grams'] as $value => $label)
                                 <option value="{{ $value }}" @selected(old('weight_unit', $product->weight_unit) === $value)>{{ $label }}</option>
@@ -220,15 +218,15 @@
                 </template>
                 <template x-for="attribute in attributes" :key="attribute.id">
                     <div class="mb-3">
-                        <label class="form-label fw-medium" x-text="attribute.name + (attribute.is_required ? ' *' : '')"></label>
+                        <label class="form-label fw-medium" x-text="attribute.name"></label>
                         <template x-if="['text','number','color'].includes(attribute.input_type)">
-                            <input class="form-control" :type="attribute.input_type === 'number' ? 'number' : (attribute.input_type === 'color' ? 'color' : 'text')" :name="`attribute_values[${attribute.id}]`" :required="attribute.is_required">
+                            <input class="form-control" :type="attribute.input_type === 'number' ? 'number' : (attribute.input_type === 'color' ? 'color' : 'text')" :name="`attribute_values[${attribute.id}]`">
                         </template>
                         <template x-if="attribute.input_type === 'textarea'">
-                            <textarea class="form-control" rows="3" :name="`attribute_values[${attribute.id}]`" :required="attribute.is_required"></textarea>
+                            <textarea class="form-control" rows="3" :name="`attribute_values[${attribute.id}]`"></textarea>
                         </template>
                         <template x-if="['select','radio'].includes(attribute.input_type)">
-                            <select class="form-select" :name="`attribute_values[${attribute.id}]`" :required="attribute.is_required">
+                            <select class="form-select" :name="`attribute_values[${attribute.id}]`">
                                 <option value="">Select</option>
                                 <template x-for="option in attribute.options" :key="option.value">
                                     <option :value="option.value" x-text="option.label"></option>
@@ -236,7 +234,7 @@
                             </select>
                         </template>
                         <template x-if="attribute.input_type === 'multi_select'">
-                            <select class="form-select" multiple :name="`attribute_values[${attribute.id}][]`" :required="attribute.is_required">
+                            <select class="form-select" multiple :name="`attribute_values[${attribute.id}][]`">
                                 <template x-for="option in attribute.options" :key="option.value">
                                     <option :value="option.value" x-text="option.label"></option>
                                 </template>
@@ -265,9 +263,9 @@
                 </div>
                 <template x-for="(tier, index) in tiers" :key="index">
                     <div class="row g-2 mb-2 align-items-center">
-                        <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][min_quantity]`" x-model="tier.min_quantity" placeholder="Min qty" required></div>
+                        <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][min_quantity]`" x-model="tier.min_quantity" placeholder="Min qty"></div>
                         <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][max_quantity]`" x-model="tier.max_quantity" placeholder="Max qty (blank = unlimited)"></div>
-                        <div class="col"><input class="form-control" type="number" min="0" step="0.01" :name="`pricing_tiers[${index}][price]`" x-model="tier.price" placeholder="Unit price ₹" required></div>
+                        <div class="col"><input class="form-control" type="number" min="0" step="0.01" :name="`pricing_tiers[${index}][price]`" x-model="tier.price" placeholder="Unit price ₹"></div>
                         <div class="col-auto"><button type="button" class="btn btn-outline-danger" @click="tiers.splice(index,1)" x-show="tiers.length > 1"><i class="bi bi-trash"></i></button></div>
                     </div>
                 </template>
@@ -278,24 +276,24 @@
             <x-admin.form-card title="Inventory">
                 <div class="row g-3">
                     <div class="col-md-3">
-                        <label class="form-label">Stock Quantity <span class="text-danger">*</span></label>
-                        <input class="form-control" type="number" min="0" name="inventory[stock_quantity]" value="{{ old('inventory.stock_quantity', $product->inventory?->stock_quantity ?? 0) }}" required>
+                        <label class="form-label">Stock Quantity</label>
+                        <input class="form-control" type="number" min="0" name="inventory[stock_quantity]" value="{{ old('inventory.stock_quantity', $product->inventory?->stock_quantity ?? 0) }}">
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Stock Status <span class="text-danger">*</span></label>
-                        <select class="form-select" name="inventory[stock_status]" required>
+                        <label class="form-label">Stock Status</label>
+                        <select class="form-select" name="inventory[stock_status]">
                             @foreach(['in_stock' => 'In Stock', 'out_of_stock' => 'Out of Stock', 'pre_order' => 'Pre Order'] as $value => $label)
                                 <option value="{{ $value }}" @selected(old('inventory.stock_status', $product->inventory?->stock_status ?? 'in_stock') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Lead Time (days) <span class="text-danger">*</span></label>
-                        <input class="form-control" type="number" min="0" name="inventory[lead_time_days]" value="{{ old('inventory.lead_time_days', $product->inventory?->lead_time_days) }}" required>
+                        <label class="form-label">Lead Time (days)</label>
+                        <input class="form-control" type="number" min="0" name="inventory[lead_time_days]" value="{{ old('inventory.lead_time_days', $product->inventory?->lead_time_days) }}">
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Manufacturing Time (days) <span class="text-danger">*</span></label>
-                        <input class="form-control" type="number" min="0" name="inventory[manufacturing_time_days]" value="{{ old('inventory.manufacturing_time_days', $product->inventory?->manufacturing_time_days) }}" required>
+                        <label class="form-label">Manufacturing Time (days)</label>
+                        <input class="form-control" type="number" min="0" name="inventory[manufacturing_time_days]" value="{{ old('inventory.manufacturing_time_days', $product->inventory?->manufacturing_time_days) }}">
                     </div>
                 </div>
             </x-admin.form-card>
@@ -304,12 +302,12 @@
         <div class="tab-pane fade" id="tags" role="tabpanel">
             <x-admin.form-card title="Categories and Tags">
                 <div class="row g-3">
-                    <div class="col-md-6"><x-admin.input name="target_audience" label="Target Audience" :value="$product->target_audience" required="true" /></div>
-                    <div class="col-md-6"><x-admin.input name="skill_level" label="Skill Level" :value="$product->skill_level" required="true" /></div>
-                    <div class="col-md-6"><x-admin.input name="sport_category" label="Sport/Category" :value="$product->sport_category" required="true" /></div>
-                    <div class="col-md-6"><x-admin.input name="age_group" label="Age Group" :value="$product->age_group" required="true" /></div>
+                    <div class="col-md-6"><x-admin.input name="target_audience" label="Target Audience" :value="$product->target_audience" /></div>
+                    <div class="col-md-6"><x-admin.input name="skill_level" label="Skill Level" :value="$product->skill_level" /></div>
+                    <div class="col-md-6"><x-admin.input name="sport_category" label="Sport/Category" :value="$product->sport_category" /></div>
+                    <div class="col-md-6"><x-admin.input name="age_group" label="Age Group" :value="$product->age_group" /></div>
                     <div class="col-12">
-                        <x-admin.input name="product_tags" label="Product Tags" :value="$productTags" required="true" help="Separate tags with commas." />
+                        <x-admin.input name="product_tags" label="Product Tags" :value="$productTags" help="Separate tags with commas." />
                     </div>
                 </div>
             </x-admin.form-card>
@@ -318,9 +316,9 @@
         <div class="tab-pane fade" id="variants" role="tabpanel">
             <x-admin.form-card title="Variants">
                 <div class="row g-3">
-                    <div class="col-md-4"><x-admin.input name="variant_color" label="Color" :value="$product->variant_color" required="true" /></div>
-                    <div class="col-md-4"><x-admin.input name="variant_material" label="Material" :value="$product->variant_material" required="true" /></div>
-                    <div class="col-md-4"><x-admin.input name="variant_size" label="Size" :value="$product->variant_size" required="true" /></div>
+                    <div class="col-md-4"><x-admin.input name="variant_color" label="Color" :value="$product->variant_color" /></div>
+                    <div class="col-md-4"><x-admin.input name="variant_material" label="Material" :value="$product->variant_material" /></div>
+                    <div class="col-md-4"><x-admin.input name="variant_size" label="Size" :value="$product->variant_size" /></div>
                 </div>
             </x-admin.form-card>
         </div>

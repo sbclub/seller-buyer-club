@@ -191,7 +191,7 @@ class ProductController extends Controller
     {
         $data = $request->validated();
 
-        $data['category_id'] = $data['subcategory_id'] ?? $data['parent_category_id'];
+        $data['category_id'] = $data['subcategory_id'] ?? $data['parent_category_id'] ?? null;
         unset($data['parent_category_id'], $data['subcategory_id']);
 
         if ($request->hasFile('primary_image')) {

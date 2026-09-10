@@ -158,7 +158,15 @@ class ProductService
             );
 
             $product->fill($data);
-            $product->slug = $this->resolveSlug($data['name'], $data['slug'] ?? null, $product->exists ? $product->id : null);
+            $product->name = $data['name'] ?? $product->name ?? '';
+            $product->manufacturer_id = $data['manufacturer_id'] ?? $product->manufacturer_id;
+            $product->category_id = $data['category_id'] ?? $product->category_id;
+            $product->base_price = $data['base_price'] ?? $product->base_price ?? 0;
+            $product->moq = $data['moq'] ?? $product->moq ?? 1;
+            if (blank($product->sku)) {
+                $product->sku = 'SKU-'.strtoupper(Str::random(10));
+            }
+            $product->slug = $this->resolveSlug((string) $product->name, $data['slug'] ?? null, $product->exists ? $product->id : null);
             $product->save();
 
             if ($primaryImage instanceof UploadedFile) {
@@ -171,12 +179,27 @@ class ProductService
             $this->syncVideos($product, $videos, $removeVideoIds);
 
             if ($inventory !== null) {
-                $product->inventory()->updateOrCreate([], $inventory);
+                $inventory = array_filter(
+                    $inventory,
+                    static fn ($value) => $value !== null && $value !== '',
+                );
+
+                if ($inventory !== []) {
+                    $product->inventory()->updateOrCreate([], $inventory);
+                }
             }
 
             if ($tiers !== null) {
+                $tiers = array_values(array_filter(
+                    $tiers,
+                    static fn ($tier) => filled($tier['min_quantity'] ?? null) && filled($tier['price'] ?? null),
+                ));
+
                 $product->pricingTiers()->delete();
-                $product->pricingTiers()->createMany($tiers);
+
+                if ($tiers !== []) {
+                    $product->pricingTiers()->createMany($tiers);
+                }
             }
 
             if ($attributeValues !== null) {

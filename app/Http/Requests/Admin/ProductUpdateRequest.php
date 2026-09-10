@@ -15,7 +15,7 @@ class ProductUpdateRequest extends ProductStoreRequest
     {
         $product = $this->route('product');
         $rules = parent::rules();
-        $rules['sku'] = ['required', 'string', 'max:255', Rule::unique('products')->ignore($product)];
+        $rules['sku'] = ['nullable', 'string', 'max:255', Rule::unique('products')->ignore($product)];
         $rules['primary_image'] = ['nullable', 'file', 'image', 'max:2048'];
         $rules['gallery_images'] = ['nullable', 'array'];
         $rules['gallery_images.*'] = ['file', 'image', 'max:2048'];
