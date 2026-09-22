@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\Marketplace\ContactMessageController;
 use App\Http\Controllers\Marketplace\HomeController;
 use App\Http\Controllers\Marketplace\ManufacturerController;
+use App\Http\Controllers\Marketplace\PageController;
 use App\Http\Controllers\Marketplace\ProductController;
 use App\Http\Controllers\Marketplace\ProductInquiryController;
+use App\Http\Controllers\Marketplace\ReturnRequestController;
 use App\Http\Controllers\Marketplace\SampleRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,3 +19,14 @@ Route::get('/products', [ProductController::class, 'index'])->name('products.ind
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
 Route::post('/products/{product:slug}/inquiries', [ProductInquiryController::class, 'store'])->name('products.inquiries.store');
 Route::post('/products/{product:slug}/sample-requests', [SampleRequestController::class, 'store'])->name('products.sample-requests.store');
+
+Route::get('/shipping-policy', [PageController::class, 'shippingPolicy'])->name('pages.shipping-policy');
+Route::get('/return-exchange', [PageController::class, 'returnExchange'])->name('pages.return-exchange');
+Route::post('/return-exchange', [ReturnRequestController::class, 'store'])->name('pages.return-exchange.store');
+Route::get('/faq', [PageController::class, 'faq'])->name('pages.faq');
+Route::get('/contact', [PageController::class, 'contact'])->name('pages.contact');
+Route::post('/contact', [ContactMessageController::class, 'store'])->name('pages.contact.store');
+Route::get('/about', [PageController::class, 'about'])->name('pages.about');
+Route::get('/careers', [PageController::class, 'careers'])->name('pages.careers');
+Route::get('/privacy', [PageController::class, 'privacy'])->name('pages.privacy');
+Route::get('/terms', [PageController::class, 'terms'])->name('pages.terms');

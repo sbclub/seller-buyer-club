@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\BuyerController;
 use App\Http\Controllers\Admin\CategoryAttributeController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ManufacturerController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ReturnRequestController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SampleRequestController;
 use App\Http\Controllers\Admin\UserController;
@@ -65,6 +67,26 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::patch('inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])
         ->middleware('permission:inquiry.update')
         ->name('inquiries.update-status');
+
+    Route::get('contact-messages', [ContactMessageController::class, 'index'])
+        ->middleware('permission:contact_message.view')
+        ->name('contact-messages.index');
+    Route::get('contact-messages/{contactMessage}', [ContactMessageController::class, 'show'])
+        ->middleware('permission:contact_message.view')
+        ->name('contact-messages.show');
+    Route::patch('contact-messages/{contactMessage}/status', [ContactMessageController::class, 'updateStatus'])
+        ->middleware('permission:contact_message.update')
+        ->name('contact-messages.update-status');
+
+    Route::get('return-requests', [ReturnRequestController::class, 'index'])
+        ->middleware('permission:return_request.view')
+        ->name('return-requests.index');
+    Route::get('return-requests/{returnRequest}', [ReturnRequestController::class, 'show'])
+        ->middleware('permission:return_request.view')
+        ->name('return-requests.show');
+    Route::patch('return-requests/{returnRequest}/status', [ReturnRequestController::class, 'updateStatus'])
+        ->middleware('permission:return_request.update')
+        ->name('return-requests.update-status');
 
     Route::get('sample-requests', [SampleRequestController::class, 'index'])
         ->middleware('permission:sample_request.view')

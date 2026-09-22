@@ -72,6 +72,20 @@
             </li>
 
             <li class="sidebar-item">
+                <a href="{{ route('admin.contact-messages.index') }}" class="sidebar-link {{ request()->routeIs('admin.contact-messages.*') ? 'active' : '' }}">
+                    <i class="bi bi-envelope-open sidebar-icon"></i>
+                    <span>Contact Messages</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a href="{{ route('admin.return-requests.index') }}" class="sidebar-link {{ request()->routeIs('admin.return-requests.*') ? 'active' : '' }}">
+                    <i class="bi bi-arrow-repeat sidebar-icon"></i>
+                    <span>Return Requests</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
                 <a href="#sampleMenu" class="sidebar-link sidebar-has-submenu {{ request()->routeIs('admin.sample-requests.*') ? '' : 'collapsed' }}" data-bs-toggle="collapse" aria-expanded="{{ request()->routeIs('admin.sample-requests.*') ? 'true' : 'false' }}">
                     <i class="bi bi-box-seam sidebar-icon"></i>
                     <span>Sample Requests</span>
