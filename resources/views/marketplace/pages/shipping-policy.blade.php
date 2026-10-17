@@ -62,7 +62,14 @@
             <ul>
                 <li><strong>7.1</strong> Dispatch timelines are calculated after completion of production, quality inspection, and receipt of shipping charges.</li>
                 <li><strong>7.2</strong> Estimated dispatch or delivery dates shared with Buyers are indicative only.</li>
-                <li><strong>7.3</strong> SBC shall not be held liable for delays caused by courier or transport partner delays, weather conditions, regulatory or government actions, or strikes, lockdowns, or force majeure events.</li>
+                <li><strong>7.3</strong> SBC shall not be held liable for delays caused by:
+                    <ul>
+                        <li>Courier or transport partner delays</li>
+                        <li>Weather conditions</li>
+                        <li>Regulatory or government actions</li>
+                        <li>Strikes, lockdowns, or force majeure events</li>
+                    </ul>
+                </li>
             </ul>
 
             <h2>8. Delivery &amp; Risk Transfer</h2>

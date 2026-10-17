@@ -30,3 +30,6 @@ Route::get('/about', [PageController::class, 'about'])->name('pages.about');
 Route::get('/careers', [PageController::class, 'careers'])->name('pages.careers');
 Route::get('/privacy', [PageController::class, 'privacy'])->name('pages.privacy');
 Route::get('/terms', [PageController::class, 'terms'])->name('pages.terms');
+Route::get('/buyer-terms', [PageController::class, 'buyerTerms'])->name('pages.buyer-terms');
+Route::get('/checkout-terms', [PageController::class, 'checkoutTerms'])->name('pages.checkout-terms');
+Route::get('/seller-panel-terms', [PageController::class, 'sellerPanelTerms'])->name('pages.seller-panel-terms');

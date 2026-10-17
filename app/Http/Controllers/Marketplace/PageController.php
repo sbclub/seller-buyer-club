@@ -46,4 +46,19 @@ class PageController extends Controller
     {
         return view('marketplace.pages.terms');
     }
+
+    public function buyerTerms(): View
+    {
+        return view('marketplace.pages.buyer-terms');
+    }
+
+    public function checkoutTerms(): View
+    {
+        return view('marketplace.pages.checkout-terms');
+    }
+
+    public function sellerPanelTerms(): View
+    {
+        return view('marketplace.pages.seller-panel-terms');
+    }
 }

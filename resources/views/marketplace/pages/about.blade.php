@@ -61,6 +61,7 @@
             <p>Seller Buyer Club prioritizes process quality over uncontrolled scale. Every workflow—from onboarding to dispatch—is predefined and internally managed. This approach allows SBC to maintain reliability, reduce disputes, and build long-term relationships rather than one-time transactions.</p>
 
             <h2>Our Commitment</h2>
+            <p>SBC is committed to:</p>
             <ul>
                 <li>Ethical trade practices</li>
                 <li>Operational transparency</li>
@@ -71,13 +72,9 @@
             <p>We believe that sustainable B2B trade is built on systems, not shortcuts.</p>
             <p>Seller Buyer Club is more than a sourcing platform—it is a trusted trade partner for businesses that value reliability, structure, and professionalism in bulk sourcing.</p>
 
-            <h2>Get in Touch</h2>
-            <p>Partner with a process-driven sourcing platform that puts trust, quality, and accountability first.</p>
-            <ul>
-                <li><strong>Call Us:</strong> <a href="tel:+919068999721">+91 9068999721</a> (Mon–Sat, 9 AM – 7 PM)</li>
-                <li><strong>Email Us:</strong> <a href="mailto:sellerbuyerclub@gmail.com">sellerbuyerclub@gmail.com</a> (24/7 Support)</li>
-                <li><strong>Visit Us:</strong> Meerut, Uttar Pradesh, India</li>
-            </ul>
+            <div class="sbc-page-note">
+                Seller Buyer Club (SBC) • A brand operated by SBC Trade Solutions LLP — India’s Trusted Sourcing Club.
+            </div>
         </div>
     </div>
 </section>

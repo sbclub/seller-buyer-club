@@ -32,6 +32,9 @@
                 <ul class="list-unstyled small">
                     <li class="mb-2"><a href="{{ route('register.manufacturer') }}">Become a Seller</a></li>
                     <li class="mb-2"><a href="{{ route('login') }}">Join as Buyer</a></li>
+                    <li class="mb-2"><a href="{{ route('pages.buyer-terms') }}">Buyer Terms</a></li>
+                    <li class="mb-2"><a href="{{ route('pages.checkout-terms') }}">Checkout Terms</a></li>
+                    <li class="mb-2"><a href="{{ route('pages.seller-panel-terms') }}">Seller Panel Terms</a></li>
                 </ul>
             </div>
             <div class="col-6 col-md-4 col-lg-3">
