@@ -69,13 +69,7 @@
                         <tr>
                             <td>
                                 <div class="d-flex align-items-center gap-3">
-                                    @if($manufacturer->logoUrl())
-                                        <img src="{{ $manufacturer->logoUrl() }}" alt="" class="rounded border" style="width:40px;height:40px;object-fit:cover">
-                                    @else
-                                        <div class="rounded border bg-light d-flex align-items-center justify-content-center text-muted fw-bold" style="width:40px;height:40px;font-size:0.75rem">
-                                            {{ strtoupper(substr($manufacturer->company_name, 0, 2)) }}
-                                        </div>
-                                    @endif
+                                    <img src="{{ $manufacturer->logoUrl() }}" alt="" class="rounded border bg-white" style="width:40px;height:40px;object-fit:{{ $manufacturer->hasCustomLogo() ? 'cover' : 'contain' }};{{ $manufacturer->hasCustomLogo() ? '' : 'padding:4px' }}">
                                     <div>
                                         <strong>{{ $manufacturer->company_name }}</strong>
                                         <div class="small text-muted">{{ $manufacturer->company_slug }}</div>

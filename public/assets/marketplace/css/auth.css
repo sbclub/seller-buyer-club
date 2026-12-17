@@ -241,3 +241,51 @@
         display: none;
     }
 }
+
+/* ── Registration wizard: clickable steps with error badges ── */
+.sbc-auth-step-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+.sbc-auth-step-btn .sbc-auth-step {
+    width: 100%;
+}
+.sbc-auth-step-btn.active .sbc-auth-step {
+    background: linear-gradient(90deg, var(--sbc-accent, #f59e0b), var(--sbc-accent-light, #fbbf24));
+}
+.sbc-auth-step-btn.has-errors .sbc-auth-step {
+    background: var(--bs-danger, #dc3545);
+}
+.sbc-auth-step-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sbc-muted, #64748b);
+}
+.sbc-auth-step-btn.current .sbc-auth-step-label {
+    color: var(--sbc-primary, #0f2b4a);
+}
+.sbc-auth-step-btn.has-errors .sbc-auth-step-label {
+    color: var(--bs-danger, #dc3545);
+}
+.sbc-auth-step-label .badge {
+    font-size: 0.65rem;
+    vertical-align: text-top;
+}
+
+/* ── Seller Terms & Conditions popup ── */
+.sbc-terms-modal-body {
+    padding: 1.5rem 1.75rem;
+}
+.sbc-terms-modal-body h2 {
+    font-size: 1.05rem;
+}
+.sbc-terms-modal-body .sbc-page-note {
+    margin-top: 1.5rem;
+}

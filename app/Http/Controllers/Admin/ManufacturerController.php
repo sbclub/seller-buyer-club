@@ -11,8 +11,10 @@ use App\Http\Requests\Admin\ManufacturerUpdateStatusRequest;
 use App\Models\Manufacturer;
 use App\Services\Admin\ManufacturerService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
+use Throwable;
 
 class ManufacturerController extends Controller
 {
@@ -44,7 +46,11 @@ class ManufacturerController extends Controller
 
     public function store(ManufacturerStoreRequest $request): RedirectResponse
     {
-        $manufacturer = $this->service->create($request->validated());
+        try {
+            $manufacturer = $this->service->create($request->validated());
+        } catch (Throwable $exception) {
+            return $this->failedSave($request, $exception, 'create');
+        }
 
         return redirect()
             ->route('admin.manufacturers.show', $manufacturer)
@@ -93,11 +99,26 @@ class ManufacturerController extends Controller
 
     public function update(ManufacturerUpdateRequest $request, Manufacturer $manufacturer): RedirectResponse
     {
-        $this->service->update($manufacturer, $request->validated());
+        try {
+            $this->service->update($manufacturer, $request->validated());
+        } catch (Throwable $exception) {
+            return $this->failedSave($request, $exception, 'update');
+        }
 
         return redirect()
             ->route('admin.manufacturers.show', $manufacturer)
             ->with('status', 'Manufacturer updated successfully.');
+    }
+
+    private function failedSave(Request $request, Throwable $exception, string $action): RedirectResponse
+    {
+        report($exception);
+
+        return back()
+            ->withInput($request->except(['password', 'password_confirmation']))
+            ->withErrors([
+                'form' => "The manufacturer could not be {$action}d because of an unexpected error. Nothing was saved. Please try again, and if it keeps happening check the application log.",
+            ]);
     }
 
     public function updateStatus(ManufacturerUpdateStatusRequest $request, Manufacturer $manufacturer): RedirectResponse

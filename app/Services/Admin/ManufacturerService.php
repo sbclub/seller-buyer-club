@@ -177,16 +177,15 @@ class ManufacturerService
               $data['password_confirmation'],
           );
 
-          if (($data['company_logo'] ?? null) instanceof UploadedFile) {
-              $data['company_logo'] = $data['company_logo']->store('manufacturers/logos', 'public');
-          } elseif (! array_key_exists('company_logo', $data)) {
-              unset($data['company_logo']);
-          }
-
-          if (($data['brand_logo'] ?? null) instanceof UploadedFile) {
-              $data['brand_logo'] = $data['brand_logo']->store('manufacturers/brand-logos', 'public');
-          } elseif (! array_key_exists('brand_logo', $data)) {
-              unset($data['brand_logo']);
+          // Only touch a logo column when a new file was uploaded; an empty file
+          // input must not wipe the logo that is already saved.
+          foreach (['company_logo' => 'manufacturers/logos', 'brand_logo' => 'manufacturers/brand-logos'] as $field => $directory) {
+              if (($data[$field] ?? null) instanceof UploadedFile) {
+                  $data[$field] = $data[$field]->store($directory, 'public')
+                      ?: throw new \RuntimeException("Unable to store the uploaded {$field}.");
+              } else {
+                  unset($data[$field]);
+              }
           }
 
           $previousStatus = $manufacturer->exists

@@ -11,24 +11,28 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    @if($manufacturer->logoUrl() || $manufacturer->brand_logo)
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body d-flex align-items-center gap-4 flex-wrap">
-                @if($manufacturer->brand_logo)
-                    <div class="d-flex align-items-center gap-3">
-                        <img src="{{ storage_public_url($manufacturer->brand_logo) }}" alt="{{ $manufacturer->brand_name }} brand logo" class="rounded border" style="width:80px;height:80px;object-fit:cover">
-                        <div><div class="fw-semibold">{{ $manufacturer->brand_name ?: $manufacturer->company_name }}</div><div class="small text-muted">Brand logo</div></div>
-                    </div>
-                @endif
-                @if($manufacturer->logoUrl())
-                    <div class="d-flex align-items-center gap-3">
-                        <img src="{{ $manufacturer->logoUrl() }}" alt="{{ $manufacturer->company_name }} logo" class="rounded border" style="width:80px;height:80px;object-fit:cover">
-                        <div><div class="fw-semibold">{{ $manufacturer->company_name }}</div><div class="small text-muted">Company logo</div></div>
-                    </div>
-                @endif
-            </div>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body d-flex align-items-center gap-4 flex-wrap">
+            @if($manufacturer->brandLogoUrl())
+                <div class="d-flex align-items-center gap-3">
+                    <img src="{{ $manufacturer->brandLogoUrl() }}" alt="{{ $manufacturer->brand_name }} brand logo" class="rounded border" style="width:80px;height:80px;object-fit:cover">
+                    <div><div class="fw-semibold">{{ $manufacturer->brand_name ?: $manufacturer->company_name }}</div><div class="small text-muted">Brand logo</div></div>
+                </div>
+            @endif
+            @if($manufacturer->companyLogoUrl())
+                <div class="d-flex align-items-center gap-3">
+                    <img src="{{ $manufacturer->companyLogoUrl() }}" alt="{{ $manufacturer->company_name }} logo" class="rounded border" style="width:80px;height:80px;object-fit:cover">
+                    <div><div class="fw-semibold">{{ $manufacturer->company_name }}</div><div class="small text-muted">Company logo</div></div>
+                </div>
+            @endif
+            @unless($manufacturer->hasCustomLogo())
+                <div class="d-flex align-items-center gap-3">
+                    <img src="{{ \App\Models\Manufacturer::defaultLogoUrl() }}" alt="Default SBC logo" class="rounded border bg-white" style="width:80px;height:80px;object-fit:contain;padding:8px">
+                    <div><div class="fw-semibold">{{ $manufacturer->brand_name ?: $manufacturer->company_name }}</div><div class="small text-muted">No logo uploaded — the default SBC logo is shown on the marketplace.</div></div>
+                </div>
+            @endunless
         </div>
-    @endif
+    </div>
 
     <div class="row g-4 mb-4">
         <div class="col-md-3">

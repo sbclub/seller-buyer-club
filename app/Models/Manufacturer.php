@@ -97,9 +97,33 @@ class Manufacturer extends Model
         return $this->hasOne(ManufacturerAddress::class)->where('type', 'factory');
     }
 
-    public function logoUrl(): ?string
+    /**
+     * Logo to display anywhere a manufacturer is shown: the company logo, then the
+     * brand logo, and finally the default SBC logo when neither was uploaded.
+     */
+    public function logoUrl(): string
     {
-        return $this->company_logo ? storage_public_url($this->company_logo) : null;
+        return $this->companyLogoUrl() ?? $this->brandLogoUrl() ?? static::defaultLogoUrl();
+    }
+
+    public function hasCustomLogo(): bool
+    {
+        return filled($this->company_logo) || filled($this->brand_logo);
+    }
+
+    public function companyLogoUrl(): ?string
+    {
+        return storage_public_url($this->company_logo);
+    }
+
+    public function brandLogoUrl(): ?string
+    {
+        return storage_public_url($this->brand_logo);
+    }
+
+    public static function defaultLogoUrl(): string
+    {
+        return asset('assets/marketplace/images/sbc-logo-icon.svg');
     }
 
     public function bannerUrl(): ?string

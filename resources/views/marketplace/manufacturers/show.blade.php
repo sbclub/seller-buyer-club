@@ -43,7 +43,6 @@
 
 @section('content')
 @php
-    $initials = collect(explode(' ', $manufacturer->company_name))->map(fn ($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
     $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
     $factoryAddress = $manufacturer->factoryAddress;
     $logoUrl = $manufacturer->logoUrl();
@@ -65,11 +64,7 @@
             </nav>
             <div class="d-flex flex-wrap gap-4 align-items-end" data-aos="fade-up">
                 <div style="width:100px;height:100px;border-radius:16px;border:3px solid rgba(255,255,255,0.4);overflow:hidden;background:#fff;flex-shrink:0;box-shadow:0 8px 24px rgba(0,0,0,0.2);">
-                    @if($logoUrl)
-                        <img src="{{ $logoUrl }}" alt="{{ $manufacturer->company_name }} logo" style="width:100%;height:100%;object-fit:cover">
-                    @else
-                        <div class="d-flex align-items-center justify-content-center h-100 fw-bold fs-3 text-sbc-primary">{{ $initials }}</div>
-                    @endif
+                    <img src="{{ $logoUrl }}" alt="{{ $manufacturer->company_name }} logo" class="{{ $manufacturer->hasCustomLogo() ? '' : 'sbc-default-logo' }}" style="width:100%;height:100%;object-fit:cover">
                 </div>
                 <div class="flex-grow-1">
                     <span class="sbc-badge sbc-badge-verified mb-2"><i class="bi bi-patch-check"></i> Verified Manufacturer</span>

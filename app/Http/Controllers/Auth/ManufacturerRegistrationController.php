@@ -8,6 +8,7 @@ use App\Services\Auth\ManufacturerRegistrationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Throwable;
 
 class ManufacturerRegistrationController extends Controller
 {
@@ -23,7 +24,17 @@ class ManufacturerRegistrationController extends Controller
         $payload = $request->validated();
         $payload['brand_logo'] = $request->file('brand_logo');
 
-        $manufacturer = $this->registrationService->register($payload);
+        try {
+            $manufacturer = $this->registrationService->register($payload);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation', 'brand_logo']))
+                ->withErrors([
+                    'registration' => 'We could not complete your registration right now. Nothing was saved, so please try again in a few minutes. If the problem continues, contact our support team.',
+                ]);
+        }
 
         Auth::login($manufacturer->user);
 

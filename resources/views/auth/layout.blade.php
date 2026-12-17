@@ -26,6 +26,9 @@
                 @if(session('status'))
                     <div class="alert alert-success">{{ session('status') }}</div>
                 @endif
+                @error('form')
+                    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>{{ $message }}</div>
+                @enderror
                 @yield('content')
             </div>
         </main>

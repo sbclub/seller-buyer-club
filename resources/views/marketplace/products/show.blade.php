@@ -14,7 +14,6 @@
     $priceRange = $product->priceRange();
     $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
     $location = $address ? collect([$address->city, $address->state, $address->country])->filter()->join(', ') : 'India';
-    $manufacturerInitials = collect(explode(' ', $manufacturer->company_name))->map(fn ($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
     $yearsInBusiness = $manufacturer->established_year ? (date('Y') - (int) $manufacturer->established_year) : null;
 
     $galleryImages = collect();
@@ -318,11 +317,7 @@
 
                 <div class="sbc-pdp-sidebar-card d-lg-none">
                     <div class="d-flex align-items-center gap-3">
-                        @if($manufacturer->logoUrl())
-                            <img src="{{ $manufacturer->logoUrl() }}" alt="{{ $manufacturer->company_name }}" class="sbc-pdp-supplier-logo">
-                        @else
-                            <div class="sbc-pdp-supplier-logo-placeholder">{{ $manufacturerInitials }}</div>
-                        @endif
+                        <img src="{{ $manufacturer->logoUrl() }}" alt="{{ $manufacturer->company_name }}" class="sbc-pdp-supplier-logo {{ $manufacturer->hasCustomLogo() ? '' : 'sbc-default-logo' }}">
                         <div>
                             <div class="fw-bold">{{ $manufacturer->company_name }}</div>
                             <span class="sbc-badge sbc-badge-verified"><i class="bi bi-patch-check"></i> Verified</span>
@@ -337,11 +332,7 @@
 
     {{-- Supplier strip — full width --}}
     <div class="sbc-pdp-supplier" data-aos="fade-up">
-        @if($manufacturer->logoUrl())
-            <img src="{{ $manufacturer->logoUrl() }}" alt="{{ $manufacturer->company_name }}" class="sbc-pdp-supplier-logo">
-        @else
-            <div class="sbc-pdp-supplier-logo-placeholder">{{ $manufacturerInitials }}</div>
-        @endif
+        <img src="{{ $manufacturer->logoUrl() }}" alt="{{ $manufacturer->company_name }}" class="sbc-pdp-supplier-logo {{ $manufacturer->hasCustomLogo() ? '' : 'sbc-default-logo' }}">
         <div class="sbc-pdp-supplier-info">
             <h3>
                 <a href="{{ route('manufacturers.show', $manufacturer) }}">{{ $manufacturer->company_name }}</a>

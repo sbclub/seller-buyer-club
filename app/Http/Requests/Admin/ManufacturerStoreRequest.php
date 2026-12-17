@@ -4,13 +4,15 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\BusinessType;
 use App\Enums\ManufacturerApprovalStatus;
-use App\Enums\ManufacturerDocumentType;
+use App\Http\Requests\Concerns\ManufacturerValidation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ManufacturerStoreRequest extends FormRequest
 {
+    use ManufacturerValidation;
+
     public function authorize(): bool
     {
         return $this->user()->can('manufacturer.create');
@@ -45,19 +47,17 @@ class ManufacturerStoreRequest extends FormRequest
             'password' => [Rule::requiredIf($isCreatingAccount), 'nullable', 'confirmed', Password::defaults()],
             'company_name' => ['required', 'string', 'max:255'],
             'company_slug' => ['nullable', 'string', 'max:255', 'unique:manufacturers,company_slug'],
-            'company_logo' => ['nullable', 'image', 'max:2048'],
+            'company_logo' => $this->logoRules(),
             'brand_name' => [Rule::requiredIf($isCreatingAccount), 'nullable', 'string', 'max:255'],
-            'brand_logo' => [Rule::requiredIf($isCreatingAccount), 'nullable', 'image', 'max:2048'],
+            'brand_logo' => $this->logoRules(),
             'contact_person_name' => ['required', 'string', 'max:255'],
             'contact_person_designation' => ['nullable', 'string', 'max:255'],
             'phone' => [
-                'required',
-                'string',
-                'max:20',
+                ...$this->phoneRules(required: true),
                 Rule::unique('users', 'phone')->ignore($linkedUserId),
             ],
-            'alternate_phone' => [Rule::requiredIf($isCreatingAccount), 'nullable', 'string', 'max:20'],
-            'whatsapp_number' => [Rule::requiredIf($isCreatingAccount), 'nullable', 'string', 'max:20'],
+            'alternate_phone' => $this->phoneRules(required: false),
+            'whatsapp_number' => $this->phoneRules(required: false),
             'email' => [
                 'required',
                 'email',
@@ -86,8 +86,10 @@ class ManufacturerStoreRequest extends FormRequest
             'rejection_reason' => ['nullable', 'string', 'required_if:approval_status,rejected'],
             'status_remarks' => ['nullable', 'string', 'max:1000'],
             'social_links' => ['nullable', 'array'],
-            'social_links.*.platform' => ['required_with:social_links.*.url', 'string', 'max:50'],
-            'social_links.*.url' => ['required_with:social_links.*.platform', 'url', 'max:255'],
+            // Social links are optional and never block saving: rows without both a platform and a
+            // URL are skipped when saving, and a missing "https://" is added (normalizeSocialLinks).
+            'social_links.*.platform' => ['nullable', 'string', 'max:50'],
+            'social_links.*.url' => ['nullable', 'string', 'max:255'],
             'documents.gst_certificate' => ['nullable', 'file', $documentMimes, $documentMax],
             'documents.pan_card' => ['nullable', 'file', $documentMimes, $documentMax],
             'documents.business_registration' => ['nullable', 'file', $documentMimes, $documentMax],
@@ -98,34 +100,21 @@ class ManufacturerStoreRequest extends FormRequest
         ], $addressRules);
     }
 
+    public function messages(): array
+    {
+        return $this->manufacturerMessages();
+    }
+
     public function attributes(): array
     {
-        return [
-            'contact_person_name' => 'name',
-            'brand_name' => 'brand name',
-            'brand_logo' => 'brand logo',
-            'whatsapp_number' => 'WhatsApp number',
-            'aadhar_number' => 'Aadhar card number',
-            'is_product_customizable' => 'product customizable',
-            'nature_of_products' => 'nature of products',
-            'manufacturing_location' => 'manufacturing location',
-            'selling_on_other_platforms' => 'selling on other platforms',
-            'registered_address.address_line_1' => 'address line 1',
-            'registered_address.city' => 'city',
-            'registered_address.state' => 'state',
-            'registered_address.country' => 'country',
-            'registered_address.postal_code' => 'postal code',
-            'documents.gst_certificate' => 'GST certificate',
-            'documents.pan_card' => 'PAN card',
-            'documents.business_registration' => 'business registration',
-            'documents.cancelled_cheque' => 'cancelled cheque',
-            'documents.address_proof' => 'address proof',
-            'documents.factory_image' => 'factory images',
-        ];
+        return $this->manufacturerAttributes();
     }
 
     protected function prepareForValidation(): void
     {
+        $this->normalizeManufacturerInput();
+        $this->normalizeSocialLinks();
+
         $booleanFields = [
             'manage_user_account',
             'is_product_customizable',
@@ -134,7 +123,7 @@ class ManufacturerStoreRequest extends FormRequest
 
         $values = [];
         foreach ($booleanFields as $field) {
-            if ($this->has($field)) {
+            if ($this->filled($field)) {
                 $values[$field] = $this->boolean($field);
             }
         }

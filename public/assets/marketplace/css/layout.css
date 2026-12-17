@@ -64,6 +64,13 @@ body {
     transform: translateY(-1px);
     box-shadow: 0 8px 24px rgba(243, 132, 45, 0.35);
 }
+.btn-sbc-accent:disabled, .btn-sbc-accent.disabled {
+    background: var(--sbc-accent);
+    color: #fff;
+    opacity: 0.5;
+    transform: none;
+    box-shadow: none;
+}
 
 .btn-sbc-ghost {
     border: 1.5px solid #c5d0dc;
@@ -438,4 +445,11 @@ main { padding-top: var(--sbc-nav-height); }
 
 @media (max-width: 767.98px) {
     .sbc-filter-card { position: static; margin-bottom: 1.5rem; }
+}
+
+/* Default SBC logo shown when a manufacturer has not uploaded a logo */
+img.sbc-default-logo {
+    object-fit: contain !important;
+    padding: 12%;
+    background: #fff;
 }

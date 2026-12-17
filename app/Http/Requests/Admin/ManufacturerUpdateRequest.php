@@ -18,7 +18,6 @@ class ManufacturerUpdateRequest extends ManufacturerStoreRequest
         $rules = parent::rules();
         $rules['user_id'] = ['required', 'integer', 'exists:users,id', Rule::unique('manufacturers')->ignore($manufacturer)];
         $rules['company_slug'] = ['nullable', 'string', 'max:255', Rule::unique('manufacturers')->ignore($manufacturer)];
-        $rules['brand_logo'] = ['nullable', 'image', 'max:2048'];
         $rules['password'] = ['nullable', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()];
         $rules['registered_address.address_line_1'] = ['sometimes', 'required', 'string', 'max:255'];
         $rules['registered_address.city'] = ['sometimes', 'required', 'string', 'max:100'];

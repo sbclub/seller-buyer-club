@@ -18,6 +18,9 @@
     @include('marketplace.partials.navbar')
 
     <main>
+        @error('form')
+            <div class="container pt-3"><div class="alert alert-danger mb-0" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>{{ $message }}</div></div>
+        @enderror
         @yield('content')
     </main>
 

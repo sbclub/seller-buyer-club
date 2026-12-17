@@ -6,27 +6,36 @@
     'help' => null,
     'required' => false,
     'existingImages' => [],
+    'maxSize' => null,
 ])
+@php
+    $errorKey = str_replace(['[]', '[', ']'], ['', '.', ''], $name);
+    $fieldId = trim(str_replace(['[]', '[', ']'], ['', '_', ''], $name), '_');
+    $errorMessage = $errors->first($errorKey) ?: $errors->first($errorKey.'.*');
+@endphp
 
 <div
     class="mb-3 form-group"
     x-data="fileUploadComponent('{{ $multiple ? 'true' : 'false' }}', {{ Js::from(collect($existingImages)->filter()->values()->all()) }})"
 >
-    <label class="form-label fw-medium text-dark">
+    <label class="form-label fw-medium text-dark" for="{{ $fieldId }}">
         {{ $label }}
         @if($required) <span class="text-danger">*</span> @endif
     </label>
 
-    <div class="upload-dropzone rounded"
+    <div class="upload-dropzone rounded {{ $errorMessage ? 'border border-danger' : '' }}"
          @dragover.prevent="dragover = true"
          @dragleave.prevent="dragover = false"
          @drop.prevent="handleDrop($event)"
          :class="{ 'border-primary bg-primary bg-opacity-10': dragover, 'bg-light border': !dragover }">
 
         <input type="file"
-               id="{{ $name }}"
+               id="{{ $fieldId }}"
                name="{{ $name }}{{ $multiple ? '[]' : '' }}"
                class="d-none"
+               data-label="{{ $label }}"
+               @if($required) data-required="true" @endif
+               @if($maxSize) data-max-size="{{ $maxSize }}" @endif
                x-ref="fileInput"
                accept="{{ $accept }}"
                {{ $multiple ? 'multiple' : '' }}
@@ -70,9 +79,9 @@
         </template>
     </div>
 
-    @error($name)
-        <div class="text-danger small mt-1">{{ $message }}</div>
-    @enderror
+    @if($errorMessage)
+        <div class="text-danger small mt-1 server-feedback">{{ $errorMessage }}</div>
+    @endif
 </div>
 
 @once

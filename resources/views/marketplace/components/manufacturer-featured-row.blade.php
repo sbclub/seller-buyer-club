@@ -1,5 +1,4 @@
 @php
-    $initials = collect(explode(' ', $manufacturer->company_name))->map(fn ($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
     $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
     $location = $address ? collect([$address->city, $address->state])->filter()->join(', ') : null;
     $logoUrl = $manufacturer->logoUrl();
@@ -10,11 +9,7 @@
     <div class="sbc-mfg-featured__profile">
         <div class="sbc-mfg-featured__head">
             <div class="sbc-mfg-featured__logo">
-                @if($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="{{ $manufacturer->company_name }} logo" loading="lazy">
-                @else
-                    <span class="sbc-mfg-featured__logo-placeholder">{{ $initials }}</span>
-                @endif
+                <img src="{{ $logoUrl }}" alt="{{ $manufacturer->company_name }} logo" class="{{ $manufacturer->hasCustomLogo() ? '' : 'sbc-default-logo' }}" loading="lazy">
             </div>
 
             <div class="sbc-mfg-featured__identity">

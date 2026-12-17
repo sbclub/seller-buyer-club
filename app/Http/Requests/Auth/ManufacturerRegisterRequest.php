@@ -3,12 +3,15 @@
 namespace App\Http\Requests\Auth;
 
 use App\Enums\BusinessType;
+use App\Http\Requests\Concerns\ManufacturerValidation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ManufacturerRegisterRequest extends FormRequest
 {
+    use ManufacturerValidation;
+
     public function authorize(): bool
     {
         return true;
@@ -19,13 +22,13 @@ class ManufacturerRegisterRequest extends FormRequest
         return [
             'contact_person_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'max:20', 'unique:users,phone'],
-            'alternate_phone' => ['required', 'string', 'max:20'],
-            'whatsapp_number' => ['required', 'string', 'max:20'],
+            'phone' => [...$this->phoneRules(required: true), 'unique:users,phone'],
+            'alternate_phone' => $this->phoneRules(required: false),
+            'whatsapp_number' => $this->phoneRules(required: false),
             'password' => ['required', 'confirmed', Password::defaults()],
             'company_name' => ['required', 'string', 'max:255'],
             'brand_name' => ['required', 'string', 'max:255'],
-            'brand_logo' => ['required', 'image', 'max:2048'],
+            'brand_logo' => $this->logoRules(),
             'business_type' => ['required', Rule::enum(BusinessType::class)],
             'gst_number' => ['required', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
             'pan_number' => ['required', 'string', 'size:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/'],
@@ -55,49 +58,33 @@ class ManufacturerRegisterRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return $this->manufacturerMessages();
+    }
+
     public function attributes(): array
     {
-        return [
-            'contact_person_name' => 'contact person name',
-            'alternate_phone' => 'alternate number',
-            'whatsapp_number' => 'WhatsApp number',
-            'company_name' => 'company name',
-            'brand_name' => 'brand name',
-            'brand_logo' => 'brand logo',
-            'business_type' => 'business type',
-            'gst_number' => 'GST number',
-            'pan_number' => 'PAN number',
-            'aadhar_number' => 'Aadhar card number',
-            'trademark_certificate_number' => 'trademark certificate number',
-            'msme_registration_number' => 'MSME registration number',
-            'is_product_customizable' => 'product customizable',
-            'established_year' => 'established year',
-            'employee_count' => 'employees',
-            'registered_address.address_line_1' => 'registered address',
-            'registered_address.city' => 'city',
-            'registered_address.state' => 'state',
-            'registered_address.country' => 'country',
-            'registered_address.postal_code' => 'postal code',
-            'factory_address.address_line_1' => 'factory address',
-            'factory_address.city' => 'factory city',
-            'factory_address.state' => 'factory state',
-            'factory_address.country' => 'factory country',
-            'factory_address.postal_code' => 'factory postal code',
-            'nature_of_products' => 'nature of products',
-            'manufacturing_location' => 'manufacturing location',
-            'selling_on_other_platforms' => 'selling on other platforms',
-            'terms_accepted' => 'terms and conditions',
-            'declaration_accepted' => 'declaration',
-        ];
+        return $this->manufacturerAttributes();
     }
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'is_product_customizable' => $this->boolean('is_product_customizable'),
-            'selling_on_other_platforms' => $this->boolean('selling_on_other_platforms'),
+        $this->normalizeManufacturerInput();
+
+        $values = [
             'terms_accepted' => $this->boolean('terms_accepted'),
             'declaration_accepted' => $this->boolean('declaration_accepted'),
-        ]);
+        ];
+
+        // Only cast the Yes/No radios when one was chosen, so "required" still
+        // catches an unanswered question instead of silently saving "No".
+        foreach (['is_product_customizable', 'selling_on_other_platforms'] as $field) {
+            if ($this->filled($field)) {
+                $values[$field] = $this->boolean($field);
+            }
+        }
+
+        $this->merge($values);
     }
 }

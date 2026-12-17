@@ -1,5 +1,4 @@
 @php
-    $initials = collect(explode(' ', $manufacturer->company_name))->map(fn ($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
     $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
     $location = $address ? collect([$address->city, $address->state])->filter()->join(', ') : null;
     $logoUrl = $manufacturer->logoUrl();
@@ -11,11 +10,7 @@
         <img src="{{ $bannerUrl }}" alt="{{ $manufacturer->company_name }}" loading="lazy">
     </div>
     <div class="mfg-card-logo-wrap">
-        @if($logoUrl)
-            <img src="{{ $logoUrl }}" alt="{{ $manufacturer->company_name }} logo" loading="lazy">
-        @else
-            <div class="mfg-card-logo-placeholder">{{ $initials }}</div>
-        @endif
+        <img src="{{ $logoUrl }}" alt="{{ $manufacturer->company_name }} logo" class="{{ $manufacturer->hasCustomLogo() ? '' : 'sbc-default-logo' }}" loading="lazy">
     </div>
     <div class="mfg-card-body">
         <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
