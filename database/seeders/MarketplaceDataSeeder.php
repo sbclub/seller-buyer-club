@@ -22,6 +22,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -220,7 +221,7 @@ class MarketplaceDataSeeder extends Seeder
         $document->fill([
                 'file_path' => $bannerPath,
                 'mime_type' => 'image/jpeg',
-                'file_size' => File::size(storage_path('app/public/'.$bannerPath)),
+                'file_size' => Storage::disk('public')->size($bannerPath),
                 'verification_status' => 'approved',
                 'verified_by' => $this->adminId,
                 'verified_at' => now(),
@@ -341,13 +342,13 @@ class MarketplaceDataSeeder extends Seeder
         }
     }
 
+    /**
+     * Copy a bundled demo image onto the public disk. Going through the disk (not a raw file copy)
+     * lets tests swap it for Storage::fake(), so test runs don't fill the real storage folder.
+     */
     private function copyToStorage(string $publicRelativePath, string $storagePath): string
     {
-        $source = public_path($publicRelativePath);
-        $destination = storage_path('app/public/'.$storagePath);
-
-        File::ensureDirectoryExists(dirname($destination));
-        File::copy($source, $destination);
+        Storage::disk('public')->put($storagePath, File::get(public_path($publicRelativePath)));
 
         return $storagePath;
     }
