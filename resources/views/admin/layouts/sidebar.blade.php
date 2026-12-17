@@ -98,6 +98,29 @@
                 </ul>
             </li>
 
+            @canany(['blog_post.view', 'blog_category.view'])
+                @php($blogOpen = request()->routeIs('admin.blog-posts.*', 'admin.blog-categories.*'))
+                <li class="sidebar-label">Content</li>
+
+                <li class="sidebar-item">
+                    <a href="#blogMenu" class="sidebar-link sidebar-has-submenu {{ $blogOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" aria-expanded="{{ $blogOpen ? 'true' : 'false' }}">
+                        <i class="bi bi-journal-richtext sidebar-icon"></i>
+                        <span>Blog</span>
+                    </a>
+                    <ul class="collapse sidebar-submenu {{ $blogOpen ? 'show' : '' }}" id="blogMenu">
+                        @can('blog_post.view')
+                            <li><a href="{{ route('admin.blog-posts.index') }}" class="sidebar-link {{ request()->routeIs('admin.blog-posts.index', 'admin.blog-posts.show', 'admin.blog-posts.edit') ? 'active' : '' }}">All Posts</a></li>
+                        @endcan
+                        @can('blog_post.create')
+                            <li><a href="{{ route('admin.blog-posts.create') }}" class="sidebar-link {{ request()->routeIs('admin.blog-posts.create') ? 'active' : '' }}">Add Post</a></li>
+                        @endcan
+                        @can('blog_category.view')
+                            <li><a href="{{ route('admin.blog-categories.index') }}" class="sidebar-link {{ request()->routeIs('admin.blog-categories.*') ? 'active' : '' }}">Categories</a></li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcanany
+
             <li class="sidebar-label">Operations</li>
 
             <li class="sidebar-item">

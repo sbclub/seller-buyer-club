@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\BlogCategoryController;
+use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BuyerController;
 use App\Http\Controllers\Admin\CategoryAttributeController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -24,10 +26,17 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         'manufacturers' => [ManufacturerController::class, 'manufacturer'],
         'buyers' => [BuyerController::class, 'buyer'],
         'products' => [ProductController::class, 'product'],
+        'blog-posts' => [BlogPostController::class, 'blog_post'],
+        'blog-categories' => [BlogCategoryController::class, 'blog_category'],
     ];
 
     foreach ($resources as $uri => [$controller, $permission]) {
-        $parameters = $uri === 'category-attributes' ? ['category-attributes' => 'categoryAttribute'] : [];
+        $parameters = match ($uri) {
+            'category-attributes' => ['category-attributes' => 'categoryAttribute'],
+            'blog-posts' => ['blog-posts' => 'blogPost'],
+            'blog-categories' => ['blog-categories' => 'blogCategory'],
+            default => [],
+        };
         Route::resource($uri, $controller)->parameters($parameters)->only(['create', 'store'])->middleware("permission:{$permission}.create");
         Route::resource($uri, $controller)->parameters($parameters)->only(['edit', 'update'])->middleware("permission:{$permission}.update");
         Route::resource($uri, $controller)->parameters($parameters)->only(['index', 'show'])->middleware("permission:{$permission}.view");

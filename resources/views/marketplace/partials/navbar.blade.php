@@ -25,6 +25,9 @@
                     <a class="nav-link sbc-nav-link {{ request()->routeIs('products.*') && !request()->routeIs('home') ? 'active' : '' }}" href="{{ route('products.index') }}">Products</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link sbc-nav-link {{ request()->routeIs('blog.*') ? 'active' : '' }}" href="{{ route('blog.index') }}">Blog</a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link sbc-nav-link" href="{{ route('home') }}#about">About Us</a>
                 </li>
                 <li class="nav-item">

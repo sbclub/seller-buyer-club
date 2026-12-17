@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Marketplace\BlogController;
 use App\Http\Controllers\Marketplace\ContactMessageController;
 use App\Http\Controllers\Marketplace\HomeController;
 use App\Http\Controllers\Marketplace\ManufacturerController;
@@ -19,6 +20,11 @@ Route::get('/products', [ProductController::class, 'index'])->name('products.ind
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
 Route::post('/products/{product:slug}/inquiries', [ProductInquiryController::class, 'store'])->name('products.inquiries.store');
 Route::post('/products/{product:slug}/sample-requests', [SampleRequestController::class, 'store'])->name('products.sample-requests.store');
+
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/category/{slug}', [BlogController::class, 'category'])->name('blog.category');
+Route::get('/blog/tag/{slug}', [BlogController::class, 'tag'])->name('blog.tag');
+Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 
 Route::get('/shipping-policy', [PageController::class, 'shippingPolicy'])->name('pages.shipping-policy');
 Route::get('/return-exchange', [PageController::class, 'returnExchange'])->name('pages.return-exchange');

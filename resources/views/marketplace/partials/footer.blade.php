@@ -16,6 +16,7 @@
                     <li class="mb-2"><a href="{{ route('home') }}">Home</a></li>
                     <li class="mb-2"><a href="{{ route('manufacturers.index') }}">Manufacturers</a></li>
                     <li class="mb-2"><a href="{{ route('products.index') }}">Products</a></li>
+                    <li class="mb-2"><a href="{{ route('blog.index') }}">Blog</a></li>
                 </ul>
             </div>
             <div class="col-6 col-md-4 col-lg-2">

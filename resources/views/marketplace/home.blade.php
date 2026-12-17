@@ -4,6 +4,9 @@
 @section('meta_description', 'Discover verified manufacturers and wholesale products on India\'s trusted B2B marketplace.')
 
 @push('styles')
+    @if(($latestPosts ?? collect())->isNotEmpty())
+        <link href="{{ asset('assets/marketplace/css/blog.css') }}" rel="stylesheet">
+    @endif
     <link href="{{ asset('assets/marketplace/css/home.css') }}" rel="stylesheet">
 @endpush
 
@@ -283,6 +286,29 @@
             </div>
         </div>
     </section>
+
+    {{-- Latest from the blog (only once articles are published) --}}
+    @if(($latestPosts ?? collect())->isNotEmpty())
+        <section class="sbc-section sbc-section-alt sbc-home-blog">
+            <div class="container">
+                <div class="section-header d-flex flex-wrap justify-content-between align-items-end gap-3" data-aos="fade-up">
+                    <div>
+                        <span class="section-eyebrow">SBC Insights</span>
+                        <h2 class="section-title mb-2">Latest from the Blog</h2>
+                        <p class="section-subtitle mb-0">Sourcing guides, market updates and tips for wholesale trade</p>
+                    </div>
+                    <a href="{{ route('blog.index') }}" class="btn btn-sbc-outline">Read the Blog</a>
+                </div>
+                <div class="row g-4">
+                    @foreach($latestPosts as $latestPost)
+                        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="{{ $loop->index * 80 }}">
+                            <x-marketplace.blog-card :post="$latestPost" class="h-100" />
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 
     {{-- CTA --}}
     <section class="sbc-section pb-5">
