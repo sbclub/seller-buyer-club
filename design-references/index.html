@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBC Home Page — Design References</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --navy: #001d3d; --accent: #f3842d; --muted: #5d6b80; --line: #e7e9ee; --ease: cubic-bezier(.22,1,.36,1); }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #f6f8fb; color: #101b2d; }
+main { width: min(1100px, 92vw); margin: 0 auto; padding: 4rem 0; }
+h1 { font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -.03em; margin: .4rem 0 .6rem; color: var(--navy); }
+.k { font-size: .78rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+p.lead { color: var(--muted); max-width: 640px; margin: 0 0 2.5rem; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+a.card { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+a.card:hover { transform: translateY(-6px); box-shadow: 0 30px 50px -30px rgba(0,29,61,.4); }
+.preview { aspect-ratio: 16/10; position: relative; overflow: hidden; }
+.preview iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; pointer-events: none; }
+.body { padding: 1.3rem 1.4rem 1.5rem; }
+.body h2 { margin: 0 0 .35rem; font-size: 1.15rem; color: var(--navy); }
+.body p { margin: 0 0 .9rem; color: var(--muted); font-size: .92rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chips span { font-size: .72rem; font-weight: 700; padding: .25rem .55rem; border-radius: 8px; background: #f1f4f8; color: #33465f; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+    <span class="k">Seller Buyer Club</span>
+    <h1>Home page design references</h1>
+    <p class="lead">Three standalone directions for the landing page. Each one is a single HTML file using the SBC brand colours and font — open it, scroll, and interact. Nothing here changes the live site.</p>
+    <div class="grid">
+        <a class="card" href="home-1-trade-network.html">
+            <div class="preview"><iframe src="home-1-trade-network.html" title="Concept 1 preview" loading="lazy" tabindex="-1"></iframe></div>
+            <div class="body"><h2>1 · Trade Network</h2><p>Dark, immersive and techy. A live network of manufacturers and buyers fills the hero.</p>
+                <div class="chips"><span>Canvas network</span><span>Live deal feed</span><span>Scroll timeline</span><span>Bento grid</span></div></div>
+        </a>
+        <a class="card" href="home-2-enterprise-editorial.html">
+            <div class="preview"><iframe src="home-2-enterprise-editorial.html" title="Concept 2 preview" loading="lazy" tabindex="-1"></iframe></div>
+            <div class="body"><h2>2 · Enterprise Editorial</h2><p>Light, premium, story-led. Uses your port photo, with scroll effects that guide the reader.</p>
+                <div class="chips"><span>Image reveal</span><span>India route map</span><span>Stacking cards</span><span>Horizontal rail</span></div></div>
+        </a>
+        <a class="card" href="home-3-smart-sourcing.html">
+            <div class="preview"><iframe src="home-3-smart-sourcing.html" title="Concept 3 preview" loading="lazy" tabindex="-1"></iframe></div>
+            <div class="body"><h2>3 · Smart Sourcing</h2><p>Product-led. Visitors describe what they need and see matches, prices and tracking in action.</p>
+                <div class="chips"><span>Sourcing assistant</span><span>MOQ calculator</span><span>3D tilt cards</span><span>Order tracker</span></div></div>
+        </a>
+    </div>
+</main>
+<script>
+    // Scale each 1440×900 preview to fit its card.
+    const fit = () => document.querySelectorAll('.preview').forEach((p) => { p.querySelector('iframe').style.transform = `scale(${p.clientWidth / 1440})`; });
+    addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

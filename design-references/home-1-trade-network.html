@@ -1,0 +1,728 @@
+<!doctype html>
+<!--
+  SBC Home — Concept 1: "Trade Network" (dark, immersive)
+  ───────────────────────────────────────────────────────
+  Standalone reference page. Nothing here touches the live Blade views.
+  Motion techniques (all vanilla JS + CSS, no libraries):
+    • Canvas network of manufacturers (orange) ↔ buyers (teal) with "deal packets" travelling between them
+    • Word-by-word headline reveal, typewriter search placeholder
+    • Live "deal flow" card stack that cycles through RFQ → Sample → QC → Dispatch events
+    • Infinite category marquee, count-up stats, cursor spotlight on bento cards
+    • Scroll-linked "How it works" timeline, magnetic buttons, animated gradient border CTA
+    • Everything respects prefers-reduced-motion
+  Numbers, names and companies are placeholders — wire them to MarketplaceHomeService.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept 1 · Trade Network — Seller Buyer Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+:root {
+    --navy: #001d3d;
+    --navy-deep: #000f22;
+    --navy-mid: #0a2d52;
+    --accent: #f3842d;
+    --accent-2: #ffb36b;
+    --teal: #2dd4bf;
+    --text: #e6edf7;
+    --muted: #93a4bd;
+    --line: rgba(255, 255, 255, 0.09);
+    --glass: rgba(255, 255, 255, 0.05);
+    --radius: 20px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+[id] { scroll-margin-top: 90px; }
+body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: var(--navy-deep);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+.container { width: min(1200px, 92vw); margin-inline: auto; }
+.eyebrow {
+    display: inline-flex; align-items: center; gap: .5rem;
+    font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent-2);
+}
+.eyebrow::before { content: ""; width: 28px; height: 2px; background: currentColor; border-radius: 2px; }
+.section { padding: clamp(4.5rem, 9vw, 7.5rem) 0; position: relative; }
+.section-title { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; margin: .75rem 0 1rem; letter-spacing: -.02em; }
+.section-lead { color: var(--muted); max-width: 620px; font-size: 1.08rem; margin: 0; }
+.grad { background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 50%, var(--teal) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ── Buttons ───────────────────────────── */
+.btn {
+    --mx: 0px; --my: 0px;
+    display: inline-flex; align-items: center; gap: .6rem;
+    padding: .95rem 1.5rem; border-radius: 999px; border: 0; cursor: pointer;
+    font: 700 .98rem/1 inherit; font-family: inherit;
+    transform: translate(var(--mx), var(--my));
+    transition: transform .35s var(--ease), box-shadow .35s var(--ease), background .3s;
+}
+.btn-primary { background: var(--accent); color: #fff; box-shadow: 0 10px 30px -8px rgba(243, 132, 45, .65); }
+.btn-primary:hover { box-shadow: 0 18px 40px -10px rgba(243, 132, 45, .85); }
+.btn-ghost { background: var(--glass); color: var(--text); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+.btn-ghost:hover { background: rgba(255,255,255,.1); }
+.btn i { transition: transform .35s var(--ease); }
+.btn:hover i.bi-arrow-right { transform: translateX(4px); }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+
+/* ── Nav ───────────────────────────────── */
+.progress { position: fixed; inset: 0 auto auto 0; height: 3px; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--accent), var(--teal)); z-index: 60; }
+.nav { position: fixed; inset: 0 0 auto 0; z-index: 50; transition: background .4s, padding .4s, border-color .4s; padding: 1.1rem 0; border-bottom: 1px solid transparent; }
+.nav.scrolled { background: rgba(0, 15, 34, .72); backdrop-filter: blur(14px) saturate(140%); padding: .7rem 0; border-color: var(--line); }
+.nav .container { display: flex; align-items: center; gap: 2rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: -.01em; }
+.brand small { display: block; font-size: .62rem; letter-spacing: .18em; color: var(--muted); font-weight: 700; }
+.brand svg { width: 40px; height: 40px; transition: transform .6s var(--ease); }
+.brand:hover svg { transform: rotate(-12deg) scale(1.05); }
+.nav-links { display: flex; gap: 1.6rem; margin-left: auto; font-weight: 600; font-size: .93rem; color: var(--muted); }
+.nav-links a { position: relative; transition: color .25s; }
+.nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform .35s var(--ease); }
+.nav-links a:hover { color: #fff; }
+.nav-links a:hover::after { transform: scaleX(1); }
+.nav-cta { display: flex; gap: .6rem; }
+.nav-cta .btn { padding: .7rem 1.1rem; font-size: .88rem; }
+
+/* ── Hero ──────────────────────────────── */
+.hero { position: relative; min-height: 100vh; display: grid; align-items: center; padding: 8rem 0 5rem; overflow: hidden;
+    background: radial-gradient(1200px 600px at 75% 20%, rgba(13, 148, 136, .18), transparent 60%),
+                radial-gradient(900px 600px at 10% 90%, rgba(243, 132, 45, .16), transparent 60%),
+                linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%); }
+#network { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 180px; background: linear-gradient(transparent, var(--navy-deep)); pointer-events: none; }
+.hero .container { position: relative; z-index: 2; display: grid; grid-template-columns: 1.15fr .85fr; gap: 3rem; align-items: center; }
+.hero h1 { font-size: clamp(2.5rem, 5.6vw, 4.6rem); line-height: 1.04; letter-spacing: -.035em; margin: 1.1rem 0 1.3rem; }
+.hero h1 .word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; }
+.hero h1 .word > span { display: inline-block; transform: translateY(110%); animation: rise .9s var(--ease) forwards; animation-delay: calc(var(--i) * 70ms + 150ms); }
+@keyframes rise { to { transform: translateY(0); } }
+.hero-lead { color: var(--muted); font-size: 1.15rem; max-width: 560px; margin: 0 0 2rem; opacity: 0; animation: fade-up .9s var(--ease) .8s forwards; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.search { display: flex; align-items: center; gap: .5rem; padding: .5rem; border-radius: 18px; background: rgba(255,255,255,.07); border: 1px solid var(--line); backdrop-filter: blur(12px); max-width: 600px;
+    opacity: 0; animation: fade-up .9s var(--ease) 1s forwards; transition: border-color .3s, box-shadow .3s; }
+.search:focus-within { border-color: rgba(243,132,45,.6); box-shadow: 0 0 0 6px rgba(243,132,45,.12); }
+.search select, .search input { background: transparent; border: 0; color: var(--text); font: inherit; outline: none; }
+.search select { padding: .7rem .8rem; border-right: 1px solid var(--line); color: var(--muted); }
+.search select option { color: #111; }
+.search input { flex: 1; padding: .7rem .4rem; min-width: 0; }
+.search input::placeholder { color: #7f91ab; }
+.search .btn { padding: .8rem 1.2rem; }
+.trust { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-top: 1.8rem; color: var(--muted); font-size: .9rem; font-weight: 600; opacity: 0; animation: fade-up .9s var(--ease) 1.2s forwards; }
+.trust i { color: var(--teal); margin-right: .35rem; }
+.hero-actions { display: flex; gap: .8rem; margin-top: 2rem; opacity: 0; animation: fade-up .9s var(--ease) 1.35s forwards; }
+
+/* Live deal-flow stack */
+.dealflow { position: relative; height: 430px; opacity: 0; animation: fade-up 1s var(--ease) 1.1s forwards; }
+.dealflow-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.live-dot { display: inline-flex; align-items: center; gap: .45rem; color: var(--teal); }
+.live-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 0 rgba(45,212,191,.7); animation: ping 1.8s infinite; }
+@keyframes ping { 70% { box-shadow: 0 0 0 10px rgba(45,212,191,0); } 100% { box-shadow: 0 0 0 0 rgba(45,212,191,0); } }
+.deal { position: absolute; left: 0; right: 0; padding: 1.1rem 1.2rem; border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.12);
+    backdrop-filter: blur(16px); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center;
+    transition: transform .9s var(--ease), opacity .9s var(--ease), filter .9s var(--ease); will-change: transform, opacity; }
+.deal .ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.25rem; }
+.deal h4 { margin: 0; font-size: .98rem; }
+.deal p { margin: .1rem 0 0; color: var(--muted); font-size: .84rem; }
+.deal .tag { font-size: .72rem; font-weight: 700; padding: .3rem .6rem; border-radius: 999px; white-space: nowrap; }
+.deal[data-pos="0"] { transform: translateY(40px) scale(1); opacity: 1; z-index: 4; }
+.deal[data-pos="1"] { transform: translateY(150px) scale(.96); opacity: .75; z-index: 3; }
+.deal[data-pos="2"] { transform: translateY(250px) scale(.92); opacity: .45; z-index: 2; filter: blur(1px); }
+.deal[data-pos="3"] { transform: translateY(330px) scale(.88); opacity: 0; z-index: 1; filter: blur(2px); }
+.deal[data-pos="enter"] { transform: translateY(-60px) scale(1.04); opacity: 0; z-index: 5; transition: none; }
+
+/* ── Marquee ───────────────────────────── */
+.marquee { border-block: 1px solid var(--line); padding: 1.3rem 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.marquee-track { display: flex; gap: 3rem; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee-item { display: flex; align-items: center; gap: .7rem; color: var(--muted); font-weight: 700; font-size: 1.05rem; white-space: nowrap; transition: color .3s; }
+.marquee-item:hover { color: #fff; }
+.marquee-item i { color: var(--accent); font-size: 1.3rem; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ── Stats ─────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.stat { background: var(--navy-deep); padding: 2.2rem 1.6rem; }
+.stat b { display: block; font-size: clamp(2rem, 4vw, 2.9rem); letter-spacing: -.03em; line-height: 1; }
+.stat span { color: var(--muted); font-weight: 600; font-size: .92rem; }
+.stat b span { color: inherit; font-size: inherit; font-weight: inherit; }
+
+/* ── Reveal on scroll ──────────────────── */
+[data-reveal] { opacity: 0; transform: translateY(36px); transition: opacity 1s var(--ease), transform 1s var(--ease); transition-delay: var(--d, 0ms); }
+[data-reveal].in { opacity: 1; transform: none; }
+
+/* ── Bento ─────────────────────────────── */
+.bento { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: minmax(210px, auto); gap: 1rem; margin-top: 3rem; }
+.card { --x: 50%; --y: 50%; position: relative; border-radius: var(--radius); padding: 1.8rem; background: rgba(255,255,255,.03); border: 1px solid var(--line); overflow: hidden; isolation: isolate; transition: border-color .4s, transform .5s var(--ease); }
+.card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(420px circle at var(--x) var(--y), rgba(243,132,45,.16), transparent 45%); opacity: 0; transition: opacity .4s; }
+.card:hover { border-color: rgba(243,132,45,.35); transform: translateY(-4px); }
+.card:hover::before { opacity: 1; }
+.card .ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 1.4rem; background: rgba(243,132,45,.12); color: var(--accent-2); margin-bottom: 1.2rem; transition: transform .6s var(--ease); }
+.card:hover .ico { transform: rotate(-8deg) scale(1.08); }
+.card h3 { margin: 0 0 .4rem; font-size: 1.2rem; }
+.card p { margin: 0; color: var(--muted); font-size: .95rem; }
+.span-3 { grid-column: span 3; } .span-2 { grid-column: span 2; } .span-4 { grid-column: span 4; }
+.card-visual { position: absolute; right: -20px; bottom: -20px; width: 55%; opacity: .9; }
+.tiers { display: flex; align-items: flex-end; gap: .6rem; height: 110px; margin-top: 1.4rem; }
+.tiers div { flex: 1; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, var(--accent), rgba(243,132,45,.25)); height: 20%; transition: height 1.2s var(--ease); transition-delay: calc(var(--i) * 120ms); position: relative; }
+.tiers div span { position: absolute; top: -1.5rem; left: 50%; transform: translateX(-50%); font-size: .72rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.in .tiers div { height: var(--h); }
+.check-list { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; gap: .55rem; }
+.check-list li { display: flex; align-items: center; gap: .6rem; color: var(--text); font-weight: 600; font-size: .92rem; opacity: 0; transform: translateX(-12px); transition: all .7s var(--ease); transition-delay: calc(var(--i) * 140ms + 300ms); }
+.check-list li i { color: var(--teal); }
+.in .check-list li { opacity: 1; transform: none; }
+
+/* ── Timeline ──────────────────────────── */
+.timeline-wrap { display: grid; grid-template-columns: .9fr 1.1fr; gap: 4rem; align-items: start; }
+.timeline-sticky { position: sticky; top: 7rem; }
+.timeline { position: relative; padding-left: 3.2rem; }
+.timeline-line { position: absolute; left: 1.05rem; top: .5rem; bottom: .5rem; width: 2px; background: var(--line); }
+.timeline-line i { position: absolute; inset: 0 0 auto 0; height: 0; background: linear-gradient(var(--accent), var(--teal)); border-radius: 2px; }
+.step { position: relative; padding: 0 0 3.2rem; opacity: .35; transition: opacity .6s var(--ease); }
+.step.active { opacity: 1; }
+.step-dot { position: absolute; left: -3.2rem; top: 0; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--navy); border: 2px solid var(--line); font-weight: 800; font-size: .85rem; transition: all .5s var(--ease); }
+.step.active .step-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 8px rgba(243,132,45,.15); }
+.step h3 { margin: 0 0 .35rem; font-size: 1.3rem; }
+.step p { margin: 0; color: var(--muted); }
+.step .meta { display: inline-flex; gap: .5rem; margin-top: .8rem; font-size: .78rem; font-weight: 700; color: var(--teal); background: rgba(45,212,191,.08); padding: .35rem .7rem; border-radius: 999px; }
+
+/* ── Categories ────────────────────────── */
+.cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 3rem; }
+.cat { position: relative; border-radius: var(--radius); padding: 1.6rem; min-height: 190px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; border: 1px solid var(--line);
+    background: linear-gradient(160deg, var(--c1), var(--c2)); transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+.cat::after { content: ""; position: absolute; width: 180px; height: 180px; right: -60px; top: -60px; border-radius: 50%; background: rgba(255,255,255,.08); transition: transform .8s var(--ease); }
+.cat:hover { transform: translateY(-6px) rotate(-.4deg); box-shadow: 0 30px 50px -25px rgba(0,0,0,.7); }
+.cat:hover::after { transform: scale(1.6); }
+.cat i { font-size: 2rem; }
+.cat h3 { margin: 0; font-size: 1.15rem; }
+.cat span { font-size: .85rem; opacity: .75; font-weight: 600; }
+.cat .go { position: absolute; right: 1.2rem; bottom: 1.2rem; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); transform: translateX(10px); opacity: 0; transition: all .45s var(--ease); }
+.cat:hover .go { transform: none; opacity: 1; }
+
+/* ── Manufacturer carousel ─────────────── */
+.carousel-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
+.carousel-nav { display: flex; gap: .5rem; }
+.carousel-nav button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); color: var(--text); cursor: pointer; font-size: 1.1rem; transition: all .3s; }
+.carousel-nav button:hover { background: var(--accent); border-color: var(--accent); }
+.carousel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(290px, 1fr); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 2.5rem 0 1rem; scrollbar-width: none; }
+.carousel::-webkit-scrollbar { display: none; }
+.mfg { scroll-snap-align: start; border-radius: var(--radius); background: rgba(255,255,255,.04); border: 1px solid var(--line); padding: 1.5rem; transition: transform .5s var(--ease), border-color .4s; }
+.mfg:hover { transform: translateY(-6px); border-color: rgba(45,212,191,.35); }
+.mfg-top { display: flex; gap: .9rem; align-items: center; }
+.mfg-logo { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.mfg h4 { margin: 0; font-size: 1.02rem; }
+.mfg small { color: var(--muted); }
+.verified { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 700; color: var(--teal); }
+.mfg-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1.3rem 0; padding: 1rem 0; border-block: 1px dashed var(--line); }
+.mfg-meta b { display: block; font-size: 1.05rem; }
+.mfg-meta span { font-size: .74rem; color: var(--muted); font-weight: 600; }
+.mfg-tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mfg-tags span { font-size: .75rem; padding: .3rem .65rem; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); font-weight: 600; }
+
+/* ── CTA ───────────────────────────────── */
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.cta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.cta { position: relative; border-radius: 28px; padding: 2.6rem; overflow: hidden; background: var(--navy); isolation: isolate; }
+.cta::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: -1;
+    background: conic-gradient(from var(--angle), transparent 0 60%, var(--glow) 75%, transparent 90%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: spin 5s linear infinite; }
+@keyframes spin { to { --angle: 360deg; } }
+.cta::after { content: ""; position: absolute; inset: 0; z-index: -2; background: radial-gradient(500px circle at 100% 0%, var(--wash), transparent 60%); }
+.cta h3 { font-size: 1.8rem; margin: 1rem 0 .6rem; letter-spacing: -.02em; }
+.cta p { color: var(--muted); margin: 0 0 1.6rem; }
+.cta ul { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: .5rem; color: var(--text); font-weight: 600; font-size: .94rem; }
+.cta ul i { color: var(--glow); margin-right: .5rem; }
+
+footer { border-top: 1px solid var(--line); padding: 3rem 0; color: var(--muted); font-size: .9rem; }
+footer .container { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+/* ── Responsive ────────────────────────── */
+@media (max-width: 991px) {
+    .hero .container, .timeline-wrap, .cta-grid { grid-template-columns: 1fr; }
+    .dealflow { height: 400px; }
+    .nav-links { display: none; }
+    .bento { grid-template-columns: 1fr 1fr; }
+    .span-2, .span-3, .span-4 { grid-column: span 2; }
+    .stats, .cats { grid-template-columns: 1fr 1fr; }
+    .timeline-sticky { position: static; }
+}
+@media (max-width: 560px) {
+    .brand small { display: none; }
+    .nav .btn { white-space: nowrap; }
+    .nav-cta .btn-ghost, .search select { display: none; }
+    .stats, .cats { grid-template-columns: 1fr; }
+    .hero-actions { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    [data-reveal] { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header class="nav" id="nav">
+    <div class="container">
+        <a href="#" class="brand" aria-label="Seller Buyer Club home">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4L42 14V34L24 44L6 34V14L24 4Z" fill="#0a2d52"/><path d="M24 8L38 16.5V31.5L24 40L10 31.5V16.5L24 8Z" fill="#f3842d"/><path d="M24 14L32 19V29L24 34L16 29V19L24 14Z" fill="#fff"/><text x="24" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#0a2d52">SBC</text></svg>
+            <span>Seller Buyer Club<small>SOURCING CLUB</small></span>
+        </a>
+        <nav class="nav-links" aria-label="Main">
+            <a href="#categories">Categories</a>
+            <a href="#manufacturers">Manufacturers</a>
+            <a href="#how">How it works</a>
+            <a href="#why">Why SBC</a>
+        </nav>
+        <div class="nav-cta">
+            <a href="#join" class="btn btn-ghost">Join as Buyer</a>
+            <a href="#join" class="btn btn-primary magnetic">Join as Manufacturer</a>
+        </div>
+    </div>
+</header>
+
+<main>
+    <!-- ═══ Hero ═══ -->
+    <section class="hero" aria-labelledby="hero-title">
+        <canvas id="network" aria-hidden="true"></canvas>
+        <div class="container">
+            <div>
+                <span class="eyebrow">India's Trusted Sourcing Club</span>
+                <h1 id="hero-title" data-split>Source direct from <span class="grad">verified</span> manufacturers. Trade with confidence.</h1>
+                <p class="hero-lead">Seller Buyer Club connects wholesale buyers with document-verified factories across India — with MOQ pricing, sample requests, quality checks and managed dispatch in one place.</p>
+
+                <form class="search" role="search" onsubmit="event.preventDefault()">
+                    <select aria-label="Category">
+                        <option>All categories</option><option>Cricket</option><option>Football</option><option>Gym &amp; Fitness</option><option>Yoga</option><option>Outdoor</option>
+                    </select>
+                    <input id="search-input" type="search" aria-label="Search products or manufacturers" placeholder="Search products…">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i><span>Search</span></button>
+                </form>
+
+                <div class="trust">
+                    <span><i class="bi bi-patch-check-fill"></i>GST &amp; PAN verified</span>
+                    <span><i class="bi bi-shield-check"></i>SBC-managed payments</span>
+                    <span><i class="bi bi-clipboard2-check"></i>Pre-dispatch QC</span>
+                </div>
+                <div class="hero-actions">
+                    <a href="#categories" class="btn btn-primary magnetic">Explore products <i class="bi bi-arrow-right"></i></a>
+                    <a href="#how" class="btn btn-ghost">See how it works</a>
+                </div>
+            </div>
+
+            <aside class="dealflow" aria-label="Live marketplace activity (sample data)">
+                <div class="dealflow-head"><span class="live-dot">Live deal flow</span><span>Sample data</span></div>
+                <div id="deal-stack"></div>
+            </aside>
+        </div>
+    </section>
+
+    <!-- ═══ Category marquee ═══ -->
+    <div class="marquee" aria-label="Popular categories">
+        <div class="marquee-track" id="marquee"></div>
+    </div>
+
+    <!-- ═══ Stats ═══ -->
+    <section class="section" style="padding-bottom:0">
+        <div class="container">
+            <div class="stats" data-reveal>
+                <div class="stat"><b><span data-count="520">0</span>+</b><span>Verified manufacturers</span></div>
+                <div class="stat"><b><span data-count="12400">0</span>+</b><span>Products listed</span></div>
+                <div class="stat"><b><span data-count="28">0</span></b><span>States covered</span></div>
+                <div class="stat"><b><span data-count="98">0</span>%</b><span>Orders passed QC</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ Why SBC (bento) ═══ -->
+    <section class="section" id="why">
+        <div class="container">
+            <span class="eyebrow" data-reveal>Why Seller Buyer Club</span>
+            <h2 class="section-title" data-reveal style="--d:80ms">Built for serious <span class="grad">B2B trade</span>, not browsing.</h2>
+            <p class="section-lead" data-reveal style="--d:160ms">Every step between “I need 2,000 units” and “delivered” is handled on one platform — so you can trust who you buy from and what arrives.</p>
+
+            <div class="bento">
+                <article class="card span-3" data-reveal>
+                    <div class="ico"><i class="bi bi-patch-check"></i></div>
+                    <h3>Verified before they list</h3>
+                    <p>Every manufacturer passes document verification — GST, PAN, business registration and factory proof — before a single product goes live.</p>
+                    <ul class="check-list">
+                        <li style="--i:0"><i class="bi bi-check-circle-fill"></i>GST certificate &amp; PAN</li>
+                        <li style="--i:1"><i class="bi bi-check-circle-fill"></i>Business registration</li>
+                        <li style="--i:2"><i class="bi bi-check-circle-fill"></i>Factory images &amp; address proof</li>
+                    </ul>
+                </article>
+                <article class="card span-3" data-reveal style="--d:100ms">
+                    <div class="ico"><i class="bi bi-bar-chart-steps"></i></div>
+                    <h3>MOQ-based price tiers</h3>
+                    <p>See the unit price drop as your quantity grows — no back-and-forth to find the best rate.</p>
+                    <div class="tiers" aria-hidden="true">
+                        <div style="--i:0;--h:92%"><span>₹480</span></div>
+                        <div style="--i:1;--h:74%"><span>₹430</span></div>
+                        <div style="--i:2;--h:58%"><span>₹395</span></div>
+                        <div style="--i:3;--h:44%"><span>₹360</span></div>
+                        <div style="--i:4;--h:32%"><span>₹340</span></div>
+                    </div>
+                </article>
+                <article class="card span-2" data-reveal>
+                    <div class="ico"><i class="bi bi-box-seam"></i></div>
+                    <h3>Samples first</h3>
+                    <p>Request a sample from any listing before committing to a bulk order.</p>
+                </article>
+                <article class="card span-2" data-reveal style="--d:100ms">
+                    <div class="ico"><i class="bi bi-clipboard2-check"></i></div>
+                    <h3>Quality inspection</h3>
+                    <p>SBC inspects goods before dispatch, with photo reports you can review.</p>
+                </article>
+                <article class="card span-2" data-reveal style="--d:200ms">
+                    <div class="ico"><i class="bi bi-truck"></i></div>
+                    <h3>Managed dispatch</h3>
+                    <p>Packaging, dispatch and tracking handled through SBC — one point of contact.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ How it works (scroll-linked timeline) ═══ -->
+    <section class="section" id="how" style="background: linear-gradient(180deg, transparent, rgba(10,45,82,.35), transparent)">
+        <div class="container timeline-wrap">
+            <div class="timeline-sticky">
+                <span class="eyebrow" data-reveal>How it works</span>
+                <h2 class="section-title" data-reveal style="--d:80ms">From inquiry to delivery in <span class="grad">five clear steps</span>.</h2>
+                <p class="section-lead" data-reveal style="--d:160ms">Scroll through the journey. Each step is tracked on the platform, so buyers and manufacturers always know what happens next.</p>
+                <div style="margin-top:2rem;--d:240ms" data-reveal><a href="#join" class="btn btn-primary magnetic">Start sourcing <i class="bi bi-arrow-right"></i></a></div>
+            </div>
+            <div class="timeline" id="timeline">
+                <div class="timeline-line"><i id="timeline-fill"></i></div>
+                <div class="step"><div class="step-dot">1</div><h3>Discover</h3><p>Search by category, location or MOQ and compare verified manufacturers side by side.</p><span class="meta"><i class="bi bi-search"></i> Filters by MOQ, state, price</span></div>
+                <div class="step"><div class="step-dot">2</div><h3>Send an inquiry</h3><p>Share quantity, customisation and timelines. SBC routes it to the right manufacturer.</p><span class="meta"><i class="bi bi-chat-dots"></i> Typical first reply &lt; 24h</span></div>
+                <div class="step"><div class="step-dot">3</div><h3>Approve a sample</h3><p>Order a sample, check the finish and specs, then lock the price tier for your quantity.</p><span class="meta"><i class="bi bi-box"></i> Sample tracking built in</span></div>
+                <div class="step"><div class="step-dot">4</div><h3>Quality check</h3><p>Before dispatch, goods are inspected against the approved sample and documented.</p><span class="meta"><i class="bi bi-camera"></i> Photo QC report</span></div>
+                <div class="step" style="padding-bottom:0"><div class="step-dot">5</div><h3>Dispatch &amp; deliver</h3><p>Packed and shipped through SBC, with status updates until it reaches your warehouse.</p><span class="meta"><i class="bi bi-geo-alt"></i> Live status updates</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ Categories ═══ -->
+    <section class="section" id="categories">
+        <div class="container">
+            <span class="eyebrow" data-reveal>Popular categories</span>
+            <h2 class="section-title" data-reveal style="--d:80ms">Sports goods, straight from the source.</h2>
+            <div class="cats">
+                <a href="#" class="cat" data-reveal style="--c1:#0a2d52;--c2:#12457a"><i class="bi bi-trophy"></i><div><h3>Cricket</h3><span>Bats · Balls · Pads</span></div><span class="go"><i class="bi bi-arrow-up-right"></i></span></a>
+                <a href="#" class="cat" data-reveal style="--d:80ms;--c1:#7a3410;--c2:#c2571c"><i class="bi bi-dribbble"></i><div><h3>Football</h3><span>Match &amp; training balls</span></div><span class="go"><i class="bi bi-arrow-up-right"></i></span></a>
+                <a href="#" class="cat" data-reveal style="--d:160ms;--c1:#0f4f4a;--c2:#0d9488"><i class="bi bi-heart-pulse"></i><div><h3>Gym &amp; Fitness</h3><span>Dumbbells · Plates · Racks</span></div><span class="go"><i class="bi bi-arrow-up-right"></i></span></a>
+                <a href="#" class="cat" data-reveal style="--d:240ms;--c1:#3b2a6b;--c2:#6247aa"><i class="bi bi-flower1"></i><div><h3>Yoga</h3><span>Mats · Blocks · Straps</span></div><span class="go"><i class="bi bi-arrow-up-right"></i></span></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ Manufacturers carousel ═══ -->
+    <section class="section" id="manufacturers" style="padding-top:0">
+        <div class="container">
+            <div class="carousel-head">
+                <div>
+                    <span class="eyebrow" data-reveal>Featured manufacturers</span>
+                    <h2 class="section-title" data-reveal style="--d:80ms;margin-bottom:0">Factories buyers come back to.</h2>
+                </div>
+                <div class="carousel-nav" data-reveal>
+                    <button type="button" aria-label="Previous" data-dir="-1"><i class="bi bi-arrow-left"></i></button>
+                    <button type="button" aria-label="Next" data-dir="1"><i class="bi bi-arrow-right"></i></button>
+                </div>
+            </div>
+            <div class="carousel" id="carousel"></div>
+        </div>
+    </section>
+
+    <!-- ═══ CTA ═══ -->
+    <section class="section" id="join" style="padding-top:0">
+        <div class="container cta-grid">
+            <div class="cta" data-reveal style="--glow:#2dd4bf;--wash:rgba(45,212,191,.18)">
+                <span class="eyebrow" style="color:#2dd4bf">For buyers</span>
+                <h3>Find the right factory, faster.</h3>
+                <p>Compare verified manufacturers, request samples and order at the best tier for your volume.</p>
+                <ul><li><i class="bi bi-check2-circle"></i>Free to join and browse</li><li><i class="bi bi-check2-circle"></i>Inquiries routed in hours, not days</li><li><i class="bi bi-check2-circle"></i>QC before every dispatch</li></ul>
+                <a href="#" class="btn btn-ghost magnetic">Join as Buyer <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="cta" data-reveal style="--d:120ms;--glow:#f3842d;--wash:rgba(243,132,45,.2)">
+                <span class="eyebrow">For manufacturers</span>
+                <h3>Reach serious wholesale buyers.</h3>
+                <p>Get verified once, list your catalogue with MOQ pricing and receive qualified inquiries.</p>
+                <ul><li><i class="bi bi-check2-circle"></i>Free verified profile</li><li><i class="bi bi-check2-circle"></i>MOQ-based pricing tiers</li><li><i class="bi bi-check2-circle"></i>Buyers across India</li></ul>
+                <a href="#" class="btn btn-primary magnetic">Join as Manufacturer <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="container">
+        <span>© 2026 Seller Buyer Club · A brand of SBC Trade Solutions LLP</span>
+        <span>Concept 1 · Trade Network — design reference</span>
+    </div>
+</footer>
+
+<script>
+(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ── Nav state + scroll progress ── */
+    const nav = document.getElementById('nav');
+    const progress = document.getElementById('progress');
+    const onScroll = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        progress.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+        nav.classList.toggle('scrolled', scrollY > 30);
+        updateTimeline();
+    };
+
+    /* ── Headline split into words ── */
+    document.querySelectorAll('[data-split]').forEach((el) => {
+        let i = 0;
+        const wrap = (node) => {
+            [...node.childNodes].forEach((child) => {
+                if (child.nodeType === 3) {
+                    const frag = document.createDocumentFragment();
+                    child.textContent.split(/(\s+)/).forEach((part) => {
+                        if (!part.trim()) { frag.append(part); return; }
+                        const w = document.createElement('span');
+                        w.className = 'word';
+                        w.innerHTML = `<span style="--i:${i++}">${part}</span>`;
+                        frag.append(w);
+                    });
+                    child.replaceWith(frag);
+                } else if (child.nodeType === 1) {
+                    const w = document.createElement('span');
+                    w.className = 'word';
+                    const inner = document.createElement('span');
+                    inner.style.setProperty('--i', i++);
+                    child.replaceWith(w);
+                    inner.append(child);
+                    w.append(inner);
+                }
+            });
+        };
+        wrap(el);
+    });
+
+    /* ── Typewriter search placeholder ── */
+    const input = document.getElementById('search-input');
+    const phrases = ['English willow cricket bats, MOQ 200', 'Size 5 training footballs', 'Hex dumbbell sets for gyms', 'Eco TPE yoga mats, custom logo', '4-person camping tents'];
+    if (!reduceMotion) {
+        let p = 0, c = 0, deleting = false;
+        const tick = () => {
+            if (document.activeElement === input || input.value) { input.placeholder = 'Search products…'; return setTimeout(tick, 800); }
+            const phrase = phrases[p];
+            c += deleting ? -1 : 1;
+            input.placeholder = phrase.slice(0, c) + (c < phrase.length || deleting ? '|' : '');
+            let delay = deleting ? 28 : 55;
+            if (!deleting && c === phrase.length) { deleting = true; delay = 1600; }
+            else if (deleting && c === 0) { deleting = false; p = (p + 1) % phrases.length; delay = 300; }
+            setTimeout(tick, delay);
+        };
+        setTimeout(tick, 1600);
+    }
+
+    /* ── Live deal-flow stack ── */
+    const deals = [
+        { icon: 'bi-chat-square-text', color: '#f3842d', bg: 'rgba(243,132,45,.15)', title: 'RFQ · 500 Kashmir willow bats', sub: 'Retailer, Mumbai → Factory, Jalandhar', tag: 'New inquiry' },
+        { icon: 'bi-box-seam', color: '#2dd4bf', bg: 'rgba(45,212,191,.14)', title: 'Sample approved · Size 5 footballs', sub: 'Academy, Pune · Tier locked at ₹395', tag: 'Sample' },
+        { icon: 'bi-clipboard2-check', color: '#a78bfa', bg: 'rgba(167,139,250,.15)', title: 'QC passed · 1,200 yoga mats', sub: '42-point inspection · photo report ready', tag: 'Quality' },
+        { icon: 'bi-truck', color: '#60a5fa', bg: 'rgba(96,165,250,.15)', title: 'Dispatched · 80 dumbbell sets', sub: 'Ludhiana → Bengaluru · ETA 4 days', tag: 'Dispatch' },
+        { icon: 'bi-patch-check', color: '#34d399', bg: 'rgba(52,211,153,.14)', title: 'New verified manufacturer', sub: 'Tent maker, Meerut · documents approved', tag: 'Verified' },
+    ];
+    const stack = document.getElementById('deal-stack');
+    const cards = [];
+    const render = (deal) => `<div class="ico" style="background:${deal.bg};color:${deal.color}"><i class="bi ${deal.icon}"></i></div>
+        <div><h4>${deal.title}</h4><p>${deal.sub}</p></div><span class="tag" style="background:${deal.bg};color:${deal.color}">${deal.tag}</span>`;
+    for (let i = 0; i < 4; i++) {
+        const el = document.createElement('div');
+        el.className = 'deal';
+        el.dataset.pos = String(i);
+        el.innerHTML = render(deals[i]);
+        stack.append(el);
+        cards.push(el);
+    }
+    let next = 4;
+    const cycle = () => {
+        // The card at the bottom leaves; it is reused as the newest card on top.
+        const leaving = cards.find((c) => c.dataset.pos === '3');
+        cards.forEach((c) => { if (c !== leaving) c.dataset.pos = String(Number(c.dataset.pos) + 1); });
+        leaving.dataset.pos = 'enter';
+        leaving.innerHTML = render(deals[next++ % deals.length]);
+        requestAnimationFrame(() => requestAnimationFrame(() => { leaving.dataset.pos = '0'; }));
+    };
+    if (!reduceMotion) setInterval(() => { if (!document.hidden) cycle(); }, 2800);
+
+    /* ── Marquee ── */
+    const cats = [['bi-trophy', 'Cricket bats'], ['bi-circle', 'Leather balls'], ['bi-dribbble', 'Footballs'], ['bi-heart-pulse', 'Dumbbells'], ['bi-flower1', 'Yoga mats'], ['bi-shield', 'Batting pads'], ['bi-tree', 'Camping tents'], ['bi-stopwatch', 'Training gear'], ['bi-bicycle', 'Cycling'], ['bi-bullseye', 'Archery']];
+    const track = document.getElementById('marquee');
+    track.innerHTML = [...cats, ...cats].map(([icon, name]) => `<span class="marquee-item"><i class="bi ${icon}"></i>${name}</span>`).join('');
+
+    /* ── Manufacturer cards ── */
+    const mfgs = [
+        ['Sial Sports Works', 'Jalandhar, Punjab', 'SS', '#f3842d', '#c2571c', '4.9', '120', '18 yrs', ['Cricket bats', 'Custom branding']],
+        ['Kinetic Fitness Co.', 'Ludhiana, Punjab', 'KF', '#0d9488', '#0f4f4a', '4.8', '50', '11 yrs', ['Dumbbells', 'Gym racks']],
+        ['Meerut Outdoor Gear', 'Meerut, UP', 'MO', '#6247aa', '#3b2a6b', '4.7', '30', '9 yrs', ['Tents', 'Backpacks']],
+        ['GoalLine Balls', 'Jalandhar, Punjab', 'GL', '#2563eb', '#1e3a8a', '4.9', '200', '22 yrs', ['Footballs', 'Volleyballs']],
+        ['Prana Yoga Supply', 'Jaipur, Rajasthan', 'PY', '#db2777', '#831843', '4.8', '100', '7 yrs', ['Yoga mats', 'Eco materials']],
+    ];
+    document.getElementById('carousel').innerHTML = mfgs.map(([name, loc, ini, c1, c2, rating, moq, years, tags], i) => `
+        <article class="mfg" data-reveal style="--d:${i * 80}ms">
+            <div class="mfg-top"><div class="mfg-logo" style="--c1:${c1};--c2:${c2}">${ini}</div>
+                <div><h4>${name}</h4><small><i class="bi bi-geo-alt"></i> ${loc}</small><br><span class="verified"><i class="bi bi-patch-check-fill"></i> Verified</span></div></div>
+            <div class="mfg-meta"><div><b>${rating}★</b><span>Buyer rating</span></div><div><b>${moq}</b><span>Min. order</span></div><div><b>${years}</b><span>In business</span></div></div>
+            <div class="mfg-tags">${tags.map((t) => `<span>${t}</span>`).join('')}</div>
+        </article>`).join('');
+    const carousel = document.getElementById('carousel');
+    document.querySelectorAll('.carousel-nav button').forEach((b) => b.addEventListener('click', () => {
+        carousel.scrollBy({ left: Number(b.dataset.dir) * (carousel.clientWidth * 0.8), behavior: 'smooth' });
+    }));
+
+    /* ── Reveal on scroll + count-up ── */
+    const countUp = (el) => {
+        const target = Number(el.dataset.count);
+        if (reduceMotion) { el.textContent = target.toLocaleString('en-IN'); return; }
+        const start = performance.now(), dur = 1800;
+        const step = (now) => {
+            const t = Math.min(1, (now - start) / dur);
+            el.textContent = Math.round(target * (1 - Math.pow(1 - t, 4))).toLocaleString('en-IN');
+            if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    };
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        e.target.querySelectorAll('[data-count]').forEach(countUp);
+        io.unobserve(e.target);
+    }), { threshold: 0.18, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+
+    /* ── Cursor spotlight on cards ── */
+    document.querySelectorAll('.card').forEach((card) => card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--x', `${e.clientX - r.left}px`);
+        card.style.setProperty('--y', `${e.clientY - r.top}px`);
+    }));
+
+    /* ── Magnetic buttons ── */
+    if (!reduceMotion && matchMedia('(pointer: fine)').matches) {
+        document.querySelectorAll('.magnetic').forEach((btn) => {
+            btn.addEventListener('pointermove', (e) => {
+                const r = btn.getBoundingClientRect();
+                btn.style.setProperty('--mx', `${(e.clientX - r.left - r.width / 2) * 0.25}px`);
+                btn.style.setProperty('--my', `${(e.clientY - r.top - r.height / 2) * 0.35}px`);
+            });
+            btn.addEventListener('pointerleave', () => { btn.style.setProperty('--mx', '0px'); btn.style.setProperty('--my', '0px'); });
+        });
+    }
+
+    /* ── Scroll-linked timeline ── */
+    const timeline = document.getElementById('timeline');
+    const fill = document.getElementById('timeline-fill');
+    const steps = [...timeline.querySelectorAll('.step')];
+    function updateTimeline() {
+        const r = timeline.getBoundingClientRect();
+        const mid = innerHeight * 0.55;
+        const pct = Math.max(0, Math.min(1, (mid - r.top) / r.height));
+        fill.style.height = `${pct * 100}%`;
+        steps.forEach((s) => s.classList.toggle('active', s.getBoundingClientRect().top < mid));
+    }
+
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    /* ── Hero network canvas ── */
+    const canvas = document.getElementById('network');
+    const ctx = canvas.getContext('2d');
+    let w, h, dpr, nodes = [], packets = [], mouse = { x: -9999, y: -9999 }, running = true;
+
+    const resize = () => {
+        dpr = Math.min(devicePixelRatio || 1, 2);
+        w = canvas.clientWidth; h = canvas.clientHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.round(Math.min(90, (w * h) / 16000));
+        nodes = Array.from({ length: count }, () => ({
+            x: Math.random() * w, y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
+            r: Math.random() * 1.6 + 1.2,
+            seller: Math.random() < 0.45,
+        }));
+        packets = [];
+    };
+
+    const LINK = 150;
+    const spawnPacket = () => {
+        const a = nodes[Math.floor(Math.random() * nodes.length)];
+        const candidates = nodes.filter((b) => b !== a && b.seller !== a.seller && Math.hypot(a.x - b.x, a.y - b.y) < LINK);
+        if (!candidates.length) return;
+        packets.push({ a, b: candidates[Math.floor(Math.random() * candidates.length)], t: 0, speed: 0.008 + Math.random() * 0.01 });
+    };
+
+    const draw = () => {
+        ctx.clearRect(0, 0, w, h);
+        for (const n of nodes) {
+            if (!reduceMotion) {
+                n.x += n.vx; n.y += n.vy;
+                if (n.x < 0 || n.x > w) n.vx *= -1;
+                if (n.y < 0 || n.y > h) n.vy *= -1;
+            }
+        }
+        for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+                const a = nodes[i], b = nodes[j];
+                const d = Math.hypot(a.x - b.x, a.y - b.y);
+                if (d < LINK) {
+                    ctx.strokeStyle = `rgba(147,164,189,${(1 - d / LINK) * 0.18})`;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                }
+            }
+            const n = nodes[i];
+            const md = Math.hypot(n.x - mouse.x, n.y - mouse.y);
+            if (md < 180) {
+                ctx.strokeStyle = `rgba(243,132,45,${(1 - md / 180) * 0.45})`;
+                ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+            }
+            ctx.fillStyle = n.seller ? 'rgba(243,132,45,.9)' : 'rgba(45,212,191,.85)';
+            ctx.beginPath(); ctx.arc(n.x, n.y, n.r + (md < 120 ? 1.4 : 0), 0, Math.PI * 2); ctx.fill();
+        }
+        // Deal packets travelling between a manufacturer and a buyer
+        if (!reduceMotion && packets.length < 14 && Math.random() < 0.08) spawnPacket();
+        packets = packets.filter((p) => p.t <= 1);
+        for (const p of packets) {
+            p.t += p.speed;
+            const x = p.a.x + (p.b.x - p.a.x) * p.t, y = p.a.y + (p.b.y - p.a.y) * p.t;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, 10);
+            g.addColorStop(0, 'rgba(255,179,107,.95)'); g.addColorStop(1, 'rgba(255,179,107,0)');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+        }
+        if (running && !reduceMotion) requestAnimationFrame(draw);
+    };
+
+    resize();
+    addEventListener('resize', resize);
+    canvas.parentElement.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+    canvas.parentElement.addEventListener('pointerleave', () => { mouse = { x: -9999, y: -9999 }; });
+    // Pause the canvas while the hero is off-screen to save battery.
+    new IntersectionObserver(([e]) => { const was = running; running = e.isIntersecting; if (running && !was) requestAnimationFrame(draw); }).observe(canvas);
+    requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
