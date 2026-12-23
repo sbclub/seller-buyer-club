@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CategoryAttributeController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DesignReferenceController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ManufacturerController;
 use App\Http\Controllers\Admin\ProductController;
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+    Route::get('/design-references/{page?}', DesignReferenceController::class)
+        ->whereIn('page', array_keys(DesignReferenceController::PAGES))
+        ->middleware('permission:dashboard.view')
+        ->name('design-references');
     $resources = [
         'roles' => [RoleController::class, 'role'],
         'users' => [UserController::class, 'user'],

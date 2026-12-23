@@ -151,6 +151,15 @@
 
             <li class="sidebar-label">System</li>
 
+            @can('dashboard.view')
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.design-references') }}" class="sidebar-link" target="_blank" rel="noopener">
+                        <i class="bi bi-palette sidebar-icon"></i>
+                        <span>Home Page Designs</span>
+                    </a>
+                </li>
+            @endcan
+
             <li class="sidebar-item">
                 <a href="#" class="sidebar-link">
                     <i class="bi bi-graph-up sidebar-icon"></i>
