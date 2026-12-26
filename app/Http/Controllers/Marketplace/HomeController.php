@@ -16,9 +16,12 @@ class HomeController extends Controller
 
     public function index(): View
     {
+        $latestProducts = $this->homeService->latestProducts();
+
         return view('marketplace.home', [
             'featuredManufacturers' => $this->homeService->featuredManufacturers(),
-            'latestProducts' => $this->homeService->latestProducts(),
+            'latestProducts' => $latestProducts,
+            'priceExample' => $this->homeService->volumePriceExample($latestProducts),
             'popularCategories' => $this->homeService->popularCategories(),
             'platformStats' => $this->homeService->platformStats(),
             'latestPosts' => $this->blogService->latest(3),

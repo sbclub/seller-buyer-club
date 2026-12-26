@@ -170,11 +170,14 @@ class Product extends Model
             return 'Price on request';
         }
 
-        $format = fn (float $price): string => '₹'.number_format($price, fmod($price, 1.0) === 0.0 ? 0 : 2);
-
         return $range['min'] === $range['max']
-            ? $format($range['min'])
-            : $format($range['min']).' – '.$format($range['max']);
+            ? self::formatPrice($range['min'])
+            : self::formatPrice($range['min']).' – '.self::formatPrice($range['max']);
+    }
+
+    public static function formatPrice(float $price): string
+    {
+        return '₹'.number_format($price, fmod($price, 1.0) === 0.0 ? 0 : 2);
     }
 
     /**

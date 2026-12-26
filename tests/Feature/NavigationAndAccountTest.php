@@ -137,7 +137,8 @@ class NavigationAndAccountTest extends TestCase
             ->assertSee('Search sports goods')
             ->assertSee('Tell SBC what you need')
             ->assertDontSee('100%')
-            ->assertDontSee('verified manufacturers</span>', false);
+            ->assertDontSee('data-count', false)
+            ->assertDontSee('/ unit');
     }
 
     public function test_home_page_counts_only_what_guests_can_open(): void
@@ -148,9 +149,35 @@ class NavigationAndAccountTest extends TestCase
         $product = $this->product(['category_id' => $bats->id]);
         $this->product(['category_id' => $bats->id, 'manufacturer_id' => $product->manufacturer_id, 'status' => 'draft']);
 
-        $this->get('/')->assertSee('<strong>1</strong> verified manufacturer', false)
-            ->assertSee('<strong>1</strong> approved product', false)
-            ->assertSee('<strong>1</strong> sport with products', false);
+        $this->get('/')->assertSee('<b data-count="1">1</b><span>Verified manufacturer</span>', false)
+            ->assertSee('<b data-count="1">1</b><span>Approved product</span>', false)
+            ->assertSee('<b data-count="1">1</b><span>Sport with products</span>', false);
+    }
+
+    public function test_home_page_counts_each_state_once(): void
+    {
+        \App\Models\Manufacturer::query()->delete();
+        $this->supplier()->addresses()->update(['state' => 'Punjab']);
+        $this->supplier()->addresses()->update(['state' => ' punjab']);
+        $this->supplier()->addresses()->update(['state' => 'Haryana']);
+        $this->supplier(['approval_status' => 'pending'])->addresses()->update(['state' => 'Kerala']);
+
+        $this->get('/')->assertSee('<b data-count="2">2</b><span>States with manufacturers</span>', false);
+    }
+
+    public function test_home_page_volume_price_comes_from_a_real_price_list(): void
+    {
+        \App\Models\Product::query()->delete();
+        $flat = $this->product(['name' => 'Flat price ball']);
+        $flat->pricingTiers()->create(['min_quantity' => 1, 'price' => 100]);
+        $this->get('/')->assertOk()->assertDontSee('/ unit')->assertSee('Volume pricing');
+
+        $tiered = $this->product(['name' => 'Tiered price bat']);
+        $tiered->pricingTiers()->create(['min_quantity' => 10, 'max_quantity' => 99, 'price' => 900]);
+        $tiered->pricingTiers()->create(['min_quantity' => 100, 'price' => 605.5]);
+
+        // 605.50 against 900 is 32.7% less; the page rounds down.
+        $this->get('/')->assertSee('₹605.50 / unit')->assertSee('100+ units')->assertSee('save 32%');
     }
 
     public function test_empty_blog_does_not_link_to_itself_and_live_chat_is_gone(): void

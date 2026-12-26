@@ -15,7 +15,8 @@
     @stack('styles')
 </head>
 
-<body>
+<body class="@yield('body_class')">
+    @yield('announcement')
     @include('marketplace.partials.navbar')
 
     <main>

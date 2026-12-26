@@ -4,7 +4,6 @@
 @section('meta_description', Str::limit($manufacturer->business_description ?? $manufacturer->company_name.' on Seller Buyer Club.', 160))
 
 @push('styles')
-    <link href="{{ asset('assets/marketplace/css/home.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/marketplace/css/product-detail.css') }}" rel="stylesheet">
     <style>
         .mfg-profile-banner {

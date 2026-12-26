@@ -3,10 +3,6 @@
 @section('title', 'Manufacturers')
 @section('meta_description', 'Browse verified manufacturers on Seller Buyer Club.')
 
-@push('styles')
-    <link href="{{ asset('assets/marketplace/css/home.css') }}" rel="stylesheet">
-@endpush
-
 @section('content')
     <section class="sbc-page-hero sbc-page-hero--compact">
         <div class="container">

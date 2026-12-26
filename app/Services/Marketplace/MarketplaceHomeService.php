@@ -4,6 +4,7 @@ namespace App\Services\Marketplace;
 
 use App\Models\Category;
 use App\Models\Manufacturer;
+use App\Models\ManufacturerAddress;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 
@@ -35,7 +36,7 @@ class MarketplaceHomeService
   /**
    * @return Collection<int, Product>
    */
-  public function latestProducts(int $limit = 10): Collection
+  public function latestProducts(int $limit = 8): Collection
   {
       return Product::query()
           ->publiclyVisible()
@@ -67,7 +68,33 @@ class MarketplaceHomeService
   }
 
   /**
-   * @return array{manufacturers: int, products: int, categories: int}
+   * A real volume price to show in the hero: the best tier of the newest product that gets cheaper with quantity.
+   *
+   * @param  Collection<int, Product>  $products
+   * @return array{product: Product, price: string, quantity: int, saving: int}|null
+   */
+  public function volumePriceExample(Collection $products): ?array
+  {
+      foreach ($products as $product) {
+          $first = $product->pricingTiers->sortBy('min_quantity')->first();
+          $best = $product->pricingTiers->sortBy('price')->first();
+
+          if ($first && $best && $best->price > 0 && $best->price < $first->price) {
+              return [
+                  'product' => $product,
+                  'price' => Product::formatPrice((float) $best->price),
+                  'quantity' => (int) $best->min_quantity,
+                  // Rounded down, so the page never promises more than the price list gives.
+                  'saving' => (int) floor((1 - $best->price / $first->price) * 100),
+              ];
+          }
+      }
+
+      return null;
+  }
+
+  /**
+   * @return array{manufacturers: int, products: int, categories: int, states: int}
    */
   public function platformStats(): array
   {
@@ -79,6 +106,13 @@ class MarketplaceHomeService
               ->roots()
               ->pluck('id')
               ->intersect(array_keys(array_filter(Category::publicProductCounts())))
+              ->count(),
+          'states' => ManufacturerAddress::query()
+              ->whereHas('manufacturer', fn ($query) => $query->approved())
+              ->pluck('state')
+              ->map(fn (?string $state) => mb_strtolower(trim((string) $state)))
+              ->filter()
+              ->unique()
               ->count(),
       ];
   }
