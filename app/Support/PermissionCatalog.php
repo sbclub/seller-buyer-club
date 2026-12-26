@@ -23,6 +23,7 @@ final class PermissionCatalog
         'sample_request.view', 'sample_request.update',
         'blog_post.view', 'blog_post.create', 'blog_post.update', 'blog_post.delete',
         'blog_category.view', 'blog_category.create', 'blog_category.update', 'blog_category.delete',
+        'home_page.update',
         'dashboard.view',
         'role.view', 'role.create', 'role.update', 'role.delete',
         'user.view', 'user.create', 'user.update', 'user.delete',

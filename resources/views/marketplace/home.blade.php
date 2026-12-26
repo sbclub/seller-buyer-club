@@ -1,16 +1,15 @@
 {{--
     Home page, "Enterprise Editorial" design (design-references/home-2-enterprise-editorial.html).
-    Every number here is counted live and left out while it is zero. Every promise matches the policy pages.
+    Text and pictures come from $home: staff edit them under Admin > Home Page, and the originals are
+    in App\Support\HomePageSections. Every number is counted live and left out while it is zero.
 --}}
 @extends('marketplace.layouts.app')
 
 @section('title', 'Home')
 @section('meta_description', 'Source sports goods in bulk from verified Indian manufacturers through the SBC team.')
-@section('body_class', 'sbc-home')
+@section('body_class', $home['announcement']['is_visible'] ? 'sbc-home' : 'sbc-home sbc-home--no-announce')
 
 @php
-    $returnHours = config('sbc.returns.report_window_hours');
-
     $stats = array_filter([
         ['value' => $platformStats['manufacturers'], 'label' => 'Verified '.Str::plural('manufacturer', $platformStats['manufacturers']), 'url' => route('manufacturers.index')],
         ['value' => $platformStats['products'], 'label' => 'Approved '.Str::plural('product', $platformStats['products']), 'url' => route('products.index')],
@@ -18,31 +17,21 @@
         ['value' => $platformStats['states'], 'label' => Str::plural('State', $platformStats['states']).' with manufacturers', 'url' => route('manufacturers.index')],
     ], fn ($stat) => $stat['value'] > 0);
 
+    // The look of each card belongs to its place in the design, not to its text.
     $audiences = [
-        'buyers' => ['label' => 'For buyers', 'features' => [
-            ['icon' => 'search', 'title' => 'Compare checked suppliers', 'text' => 'Filter approved products by sport, manufacturer and price. Minimum quantity, stock and lead time are shown the same way on each one.'],
-            ['icon' => 'box-seam', 'title' => 'Sample before you scale', 'text' => 'Order a sample from the product page and check the finish before you commit to a bulk quantity.'],
-            ['icon' => 'shield-check', 'title' => 'Protected orders', 'text' => 'You pay SBC, not a stranger. Goods are inspected at our warehouse before dispatch, and your details stay with SBC.'],
-        ]],
-        'manufacturers' => ['label' => 'For manufacturers', 'features' => [
-            ['icon' => 'patch-check', 'title' => 'Get verified once', 'text' => 'Send your GST, PAN and business documents a single time. Approved suppliers carry the Verified badge.'],
-            ['icon' => 'bar-chart-steps', 'title' => 'Price by volume', 'text' => 'Set a unit price for each order size, so bulk buyers see their rate at once.'],
-            ['icon' => 'inboxes', 'title' => 'Orders, not cold calls', 'text' => 'SBC confirms quantity and specifications with the buyer, then brings you the order. You deliver to our warehouse and we ship.'],
-        ]],
+        'buyers' => ['tone' => 'teal', 'icons' => ['search', 'box-seam', 'shield-check']],
+        'manufacturers' => ['tone' => 'orange', 'icons' => ['patch-check', 'bar-chart-steps', 'inboxes']],
     ];
+    $stepLooks = [['search-heart', 'teal'], ['box2-heart', 'orange'], ['clipboard2-data', 'indigo'], ['truck', 'pink']];
+    $commitmentLooks = [['patch-check', 'navy'], ['clipboard2-check', 'accent'], ['shield-lock', 'teal']];
 
-    $steps = [
-        ['title' => 'Search and ask', 'text' => 'Compare approved products and send one request with your quantity and date. You get a reference number straight away.', 'tags' => ['Filter by sport and price', 'No account needed'], 'icon' => 'search-heart', 'tone' => 'teal'],
-        ['title' => 'Approve a sample', 'text' => 'Ask for a sample, check quality and size, then agree the price and specifications for your volume with SBC.', 'tags' => ['Sample request form', 'Agreed specifications'], 'icon' => 'box2-heart', 'tone' => 'orange'],
-        ['title' => 'Production and quality check', 'text' => 'The manufacturer makes your order and delivers it to SBC. We inspect it against what was agreed.', 'tags' => ['Warehouse inspection', 'Manufacturer paid in stages'], 'icon' => 'clipboard2-data', 'tone' => 'indigo'],
-        ['title' => 'Packed and dispatched', 'text' => 'SBC packs the goods and hands them to a logistics partner. If something is wrong, tell us and we handle it.', 'tags' => ['Standard packaging', "Report defects within {$returnHours} hours"], 'icon' => 'truck', 'tone' => 'pink'],
-    ];
+    // The first word follows the last one again, so the headline rolls on without a jump.
+    $words = $home['hero']['words'];
+    $rollingWords = count($words) > 1 ? [...$words, $words[0]] : $words;
 
-    $commitments = [
-        ['tab' => 'Verification', 'hint' => 'Before a supplier is listed', 'text' => 'No supplier goes live until our team has checked its GST, PAN and business details.', 'icon' => 'patch-check', 'tone' => 'navy', 'source' => 'How verification works', 'url' => route('pages.faq')],
-        ['tab' => 'Inspection', 'hint' => 'Before goods leave', 'text' => 'Every order passes through our own warehouse, where it is inspected and packed before dispatch.', 'icon' => 'clipboard2-check', 'tone' => 'accent', 'source' => 'Shipping Policy', 'url' => route('pages.shipping-policy')],
-        ['tab' => 'Payment', 'hint' => 'While your order is made', 'text' => 'You pay SBC, not a stranger. The manufacturer is paid in stages as the order moves forward.', 'icon' => 'shield-lock', 'tone' => 'teal', 'source' => 'Checkout Terms', 'url' => route('pages.checkout-terms')],
-    ];
+    // The top line repeats often enough to fill a wide screen twice, at the same speed for any text.
+    $noteWidth = array_sum(array_map(fn ($note) => mb_strlen($note) * 7.2 + 66, $home['announcement']['notes']));
+    $noteCopies = (int) ceil(2600 / $noteWidth);
 
     $sportIcons = ['cricket' => 'trophy', 'football' => 'dribbble', 'gym' => 'heart-pulse', 'yoga' => 'flower1', 'outdoor' => 'tree', 'badminton' => 'record-circle'];
 @endphp
@@ -50,7 +39,7 @@
 @push('styles')
     <script>document.documentElement.classList.add('ed-js');</script>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    @if(($latestPosts ?? collect())->isNotEmpty())
+    @if($latestPosts->isNotEmpty() && $home['blog']['is_visible'])
         <link href="{{ asset('assets/marketplace/css/blog.css') }}" rel="stylesheet">
     @endif
     <link href="{{ asset('assets/marketplace/css/home.css') }}" rel="stylesheet">
@@ -62,29 +51,33 @@
 @endpush
 
 {{-- Moving line above the header. It only repeats what the page says, so screen readers skip it. --}}
-@section('announcement')
-    <div class="ed-announce" aria-hidden="true">
-        <div class="ed-announce__track">
-            @for($copy = 0; $copy < 4; $copy++)
-                @foreach(['Every manufacturer document-checked by SBC', 'Request a quote without an account', 'Goods inspected at our warehouse before dispatch', 'Lower unit prices for larger orders', 'One SBC contact for the whole order'] as $note)
-                    <span>{{ $note }}</span>
-                @endforeach
-            @endfor
+@if($home['announcement']['is_visible'])
+    @section('announcement')
+        <div class="ed-announce" aria-hidden="true">
+            <div class="ed-announce__track" style="animation-duration: {{ (int) round($noteWidth * $noteCopies / 43) }}s">
+                @for($copy = 0; $copy < $noteCopies * 2; $copy++)
+                    @foreach($home['announcement']['notes'] as $note)
+                        <span>{{ $note }}</span>
+                    @endforeach
+                @endfor
+            </div>
         </div>
-    </div>
-@endsection
+    @endsection
+@endif
 
 @section('content')
     {{-- Hero --}}
     <section class="ed-hero">
         <div class="container">
             <div>
-                <a href="{{ route('quote.create') }}" class="ed-pill" data-reveal><b>New</b> Request a quote without an account</a>
+                @if($home['hero']['pill'])
+                    <a href="{{ route('quote.create') }}" class="ed-pill" data-reveal>@if($home['hero']['badge'])<b>{{ $home['hero']['badge'] }}</b> @endif{{ $home['hero']['pill'] }}</a>
+                @endif
                 <h1 data-reveal style="--d:80ms">
-                    <span class="visually-hidden">Source sports goods in bulk from Indian manufacturers.</span>
-                    <span aria-hidden="true">Source <span class="ed-slot"><span class="ed-slot__inner" data-slot>@foreach(['sports goods', 'cricket bats', 'footballs', 'yoga mats', 'gym gear', 'camping tents', 'sports goods'] as $word)<span>{{ $word }}</span>@endforeach</span></span><br>in bulk from <em>Indian</em> manufacturers.</span>
+                    <span class="visually-hidden">{{ $home['hero']['heading_start'] }} {{ $words[0] }} {{ str_replace(['*', "\n"], ['', ' '], $home['hero']['heading_end']) }}</span>
+                    <span aria-hidden="true">{{ $home['hero']['heading_start'] }} <span class="ed-slot" style="--ed-word: {{ max(array_map('mb_strlen', $words)) }}"><span class="ed-slot__inner" data-slot>@foreach($rollingWords as $word)<span>{{ $word }}</span>@endforeach</span></span><br>{{ accent_text($home['hero']['heading_end']) }}</span>
                 </h1>
-                <p class="ed-lead" data-reveal style="--d:160ms">Compare prices and minimum quantities, then send one request. The SBC team deals with the manufacturer, checks the goods and arranges dispatch.</p>
+                <p class="ed-lead" data-reveal style="--d:160ms">{{ $home['hero']['lead'] }}</p>
 
                 <form action="{{ route('products.index') }}" method="GET" class="ed-search" role="search" data-reveal style="--d:220ms">
                     <select name="category_id" aria-label="Sport">
@@ -98,9 +91,9 @@
                 </form>
 
                 <div class="ed-actions" data-reveal style="--d:280ms">
-                    <a href="{{ route('quote.create') }}" class="ed-btn ed-btn--accent">Request a Quote <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    <a href="{{ route('quote.create') }}" class="ed-btn ed-btn--accent">{{ $home['hero']['button'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     @guest
-                        <a href="{{ route('register.manufacturer') }}" class="ed-btn ed-btn--line">List your factory</a>
+                        <a href="{{ route('register.manufacturer') }}" class="ed-btn ed-btn--line">{{ $home['hero']['button_guest'] }}</a>
                     @else
                         <a href="{{ route('products.index') }}" class="ed-btn ed-btn--line">Browse products</a>
                     @endguest
@@ -119,105 +112,114 @@
             </div>
 
             <div class="ed-visual" data-hero-visual>
-                <div class="ed-visual__frame"><img src="{{ marketplace_image('sports/hero-workshop.svg') }}" alt="Illustration of a sports goods workshop with cricket bats, balls and packed cartons" width="800" height="920" data-hero-photo></div>
-                <div class="ed-chip ed-chip--1" data-depth="18"><span class="ed-ic ed-tone--teal"><i class="bi bi-patch-check-fill" aria-hidden="true"></i></span><span>Verified manufacturer<small>GST · PAN · business details</small></span></div>
+                <div class="ed-visual__frame"><img src="{{ $home['hero']['image_url'] }}" alt="{{ $home['hero']['image_alt'] }}" @class(['is-photo' => $home['hero']['has_own_image']]) data-hero-photo></div>
+                <div class="ed-chip ed-chip--1" data-depth="18"><span class="ed-ic ed-tone--teal"><i class="bi bi-patch-check-fill" aria-hidden="true"></i></span><span>{{ $home['hero']['label_top_title'] }}<small>{{ $home['hero']['label_top_text'] }}</small></span></div>
                 @if($priceExample)
                     <a href="{{ route('products.show', $priceExample['product']) }}" class="ed-chip ed-chip--2" data-depth="-24"><span class="ed-ic ed-tone--orange"><i class="bi bi-graph-down-arrow" aria-hidden="true"></i></span><span>{{ $priceExample['price'] }} / unit<small>{{ Str::limit($priceExample['product']->name, 26) }}<br>{{ number_format($priceExample['quantity']) }}+ units @if($priceExample['saving'] > 0)· save {{ $priceExample['saving'] }}%@endif</small></span></a>
                 @else
                     <div class="ed-chip ed-chip--2" data-depth="-24"><span class="ed-ic ed-tone--orange"><i class="bi bi-graph-down-arrow" aria-hidden="true"></i></span><span>Volume pricing<small>Lower unit price for larger orders</small></span></div>
                 @endif
-                <div class="ed-chip ed-chip--3" data-depth="14"><span class="ed-ic ed-tone--indigo"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span><span>Checked before dispatch<small>At SBC’s own warehouse</small></span></div>
+                <div class="ed-chip ed-chip--3" data-depth="14"><span class="ed-ic ed-tone--indigo"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span><span>{{ $home['hero']['label_bottom_title'] }}<small>{{ $home['hero']['label_bottom_text'] }}</small></span></div>
             </div>
         </div>
     </section>
 
     {{-- Statement: the words darken as the page scrolls --}}
-    <section class="ed-statement" aria-label="Our promise">
-        <div class="container">
-            <span class="ed-kicker" data-reveal>Why we built SBC</span>
-            <p data-statement>Sourcing in bulk shouldn’t mean guessing who to trust. We <mark>check every manufacturer</mark>, show <mark>prices by order size</mark>, and <mark>inspect the goods</mark> before they are dispatched — so buyers and makers can simply do business.</p>
-        </div>
-    </section>
+    @if($home['statement']['is_visible'])
+        <section class="ed-statement" aria-label="Our promise">
+            <div class="container">
+                <span class="ed-kicker" data-reveal>{{ $home['statement']['kicker'] }}</span>
+                <p data-statement>{{ accent_text(str_replace("\n", ' ', $home['statement']['text']), 'mark') }}</p>
+            </div>
+        </section>
+    @endif
 
     {{-- Buyers / manufacturers --}}
-    <section class="ed-section ed-section--flush-top" id="solutions">
-        <div class="container">
-            <span class="ed-kicker" data-reveal>One team, two sides</span>
-            <h2 class="ed-h2" data-reveal style="--d:80ms">Built for <em>both</em> sides of the deal.</h2>
-            <div class="ed-switch" role="tablist" aria-label="Who are you?" data-tabs data-active="0" data-reveal style="--d:160ms">
-                <span class="ed-switch__pill" aria-hidden="true"></span>
-                @foreach($audiences as $key => $audience)
-                    <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ $audience['label'] }}</button>
-                @endforeach
+    @if($home['audiences']['is_visible'])
+        <section class="ed-section ed-section--flush-top" id="solutions">
+            <div class="container">
+                <span class="ed-kicker" data-reveal>{{ $home['audiences']['kicker'] }}</span>
+                <h2 class="ed-h2" data-reveal style="--d:80ms">{{ accent_text($home['audiences']['heading']) }}</h2>
+                <div class="ed-switch" role="tablist" aria-label="Who are you?" data-tabs data-active="0" data-reveal style="--d:160ms">
+                    <span class="ed-switch__pill" aria-hidden="true"></span>
+                    @foreach($audiences as $key => $audience)
+                        <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="panel-{{ $key }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ $home['audiences'][$key.'_label'] }}</button>
+                    @endforeach
+                </div>
+                <div class="ed-audience">
+                    @foreach($audiences as $key => $audience)
+                        <div @class(['ed-panel', 'ed-panel--'.$key, 'is-active' => $loop->first]) role="tabpanel" id="panel-{{ $key }}" aria-labelledby="tab-{{ $key }}">
+                            @foreach($home['audiences'][$key] as $feature)
+                                <article class="ed-feature">
+                                    <div class="ed-ic ed-ic--lg ed-tone--{{ $audience['tone'] }}"><i class="bi bi-{{ $audience['icons'][$loop->index] }}" aria-hidden="true"></i></div>
+                                    <h3>{{ $feature['title'] }}</h3>
+                                    <p>{{ $feature['text'] }}</p>
+                                </article>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
             </div>
-            <div class="ed-audience">
-                @foreach($audiences as $key => $audience)
-                    <div @class(['ed-panel', 'ed-panel--'.$key, 'is-active' => $loop->first]) role="tabpanel" id="panel-{{ $key }}" aria-labelledby="tab-{{ $key }}">
-                        @foreach($audience['features'] as $feature)
-                            <article class="ed-feature">
-                                <div class="ed-ic ed-ic--lg {{ $key === 'buyers' ? 'ed-tone--teal' : 'ed-tone--orange' }}"><i class="bi bi-{{ $feature['icon'] }}" aria-hidden="true"></i></div>
-                                <h3>{{ $feature['title'] }}</h3>
-                                <p>{{ $feature['text'] }}</p>
-                            </article>
-                        @endforeach
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
+        </section>
+    @endif
 
     {{-- Process: cards that stack while scrolling --}}
-    <section class="ed-section ed-section--tight-top" id="process">
-        <div class="container ed-stack-wrap">
-            <div class="ed-stack-intro">
-                <span class="ed-kicker" data-reveal>The process</span>
-                <h2 class="ed-h2" data-reveal style="--d:80ms">Four steps.<br><em>Zero guesswork.</em></h2>
-                <p class="ed-lead" data-reveal style="--d:160ms">SBC stays your contact at each stage, so you always know who to ask and what happens next.</p>
+    @if($home['process']['is_visible'])
+        <section class="ed-section ed-section--tight-top" id="process">
+            <div class="container ed-stack-wrap">
+                <div class="ed-stack-intro">
+                    <span class="ed-kicker" data-reveal>{{ $home['process']['kicker'] }}</span>
+                    <h2 class="ed-h2" data-reveal style="--d:80ms">{{ accent_text($home['process']['heading']) }}</h2>
+                    <p class="ed-lead" data-reveal style="--d:160ms">{{ $home['process']['lead'] }}</p>
+                </div>
+                <div>
+                    @foreach($home['process']['steps'] as $step)
+                        @php([$icon, $tone] = $stepLooks[$loop->index])
+                        <article class="ed-stack-card" style="--i:{{ $loop->index }}" data-stack-card>
+                            <div>
+                                <span class="ed-stack-card__num" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
+                                <h3>{{ $step['title'] }}</h3>
+                                <p>{{ $step['text'] }}</p>
+                                <ul>@foreach(array_filter([$step['tag_1'], $step['tag_2']]) as $tag)<li>{{ $tag }}</li>@endforeach</ul>
+                            </div>
+                            <div class="ed-stack-card__art ed-tone--{{ $tone }}" aria-hidden="true"><i class="bi bi-{{ $icon }}"></i></div>
+                        </article>
+                    @endforeach
+                </div>
             </div>
-            <div>
-                @foreach($steps as $step)
-                    <article class="ed-stack-card" style="--i:{{ $loop->index }}" data-stack-card>
-                        <div>
-                            <span class="ed-stack-card__num" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
-                            <h3>{{ $step['title'] }}</h3>
-                            <p>{{ $step['text'] }}</p>
-                            <ul>@foreach($step['tags'] as $tag)<li>{{ $tag }}</li>@endforeach</ul>
-                        </div>
-                        <div class="ed-stack-card__art ed-tone--{{ $step['tone'] }}" aria-hidden="true"><i class="bi bi-{{ $step['icon'] }}"></i></div>
-                    </article>
-                @endforeach
-            </div>
-        </div>
-    </section>
+        </section>
+    @endif
 
     {{-- Network map with live counts --}}
-    <section class="ed-section ed-network" id="network">
-        <div class="container">
-            <div>
-                <span class="ed-kicker ed-kicker--on-dark" data-reveal>The network</span>
-                <h2 class="ed-h2" data-reveal style="--d:80ms">Manufacturing hubs, <em>connected</em> to buyers nationwide.</h2>
-                <p class="ed-lead" data-reveal style="--d:160ms">From sports goods centres such as Jalandhar and Meerut to shops, academies and institutions across India. SBC handles the request, the inspection and the dispatch.</p>
-                @if($stats)
-                    <div class="ed-stats" data-reveal style="--d:240ms">
-                        @foreach($stats as $stat)
-                            <a href="{{ $stat['url'] }}"><b data-count="{{ $stat['value'] }}">{{ number_format($stat['value']) }}</b><span>{{ $stat['label'] }}</span></a>
-                        @endforeach
-                    </div>
-                @endif
+    @if($home['network']['is_visible'])
+        <section class="ed-section ed-network" id="network">
+            <div class="container">
+                <div>
+                    <span class="ed-kicker ed-kicker--on-dark" data-reveal>{{ $home['network']['kicker'] }}</span>
+                    <h2 class="ed-h2" data-reveal style="--d:80ms">{{ accent_text($home['network']['heading']) }}</h2>
+                    <p class="ed-lead" data-reveal style="--d:160ms">{{ $home['network']['lead'] }}</p>
+                    @if($stats)
+                        <div class="ed-stats" data-reveal style="--d:240ms">
+                            @foreach($stats as $stat)
+                                <a href="{{ $stat['url'] }}"><b data-count="{{ $stat['value'] }}">{{ number_format($stat['value']) }}</b><span>{{ $stat['label'] }}</span></a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+                <div data-reveal data-map style="--d:120ms">
+                    @include('marketplace.partials.trade-map')
+                </div>
             </div>
-            <div data-reveal data-map style="--d:120ms">
-                @include('marketplace.partials.trade-map')
-            </div>
-        </div>
-    </section>
+        </section>
+    @endif
 
     {{-- Sports: moves sideways while the page scrolls on large screens, swipes on small ones --}}
-    @if($popularCategories->isNotEmpty())
+    @if($popularCategories->isNotEmpty() && $home['sports']['is_visible'])
         <section class="ed-rail" id="sports" aria-labelledby="sports-heading" data-rail>
             <div class="ed-rail__sticky">
                 <div class="container">
-                    <span class="ed-kicker">Sports</span>
-                    <h2 class="ed-h2 mb-0" id="sports-heading">Browse the <em>catalogue</em>.</h2>
+                    <span class="ed-kicker">{{ $home['sports']['kicker'] }}</span>
+                    <h2 class="ed-h2 mb-0" id="sports-heading">{{ accent_text($home['sports']['heading']) }}</h2>
                 </div>
                 <div class="ed-rail__track" data-rail-track>
                     @foreach($popularCategories as $category)
@@ -239,89 +241,96 @@
     @endif
 
     {{-- Live products --}}
-    <section class="ed-section" id="products">
-        <div class="container">
-            <div class="ed-head">
-                <div>
-                    <span class="ed-kicker" data-reveal>Just listed</span>
-                    <h2 class="ed-h2" data-reveal style="--d:80ms">Explore <em>products</em>.</h2>
-                    @if($latestProducts->isNotEmpty())<p class="ed-lead" data-reveal style="--d:160ms">Prices are per unit, from the largest order to the smallest.</p>@endif
+    @if($home['products']['is_visible'])
+        <section class="ed-section" id="products">
+            <div class="container">
+                <div class="ed-head">
+                    <div>
+                        <span class="ed-kicker" data-reveal>{{ $home['products']['kicker'] }}</span>
+                        <h2 class="ed-h2" data-reveal style="--d:80ms">{{ accent_text($home['products']['heading']) }}</h2>
+                        @if($latestProducts->isNotEmpty() && $home['products']['lead'])<p class="ed-lead" data-reveal style="--d:160ms">{{ $home['products']['lead'] }}</p>@endif
+                    </div>
+                    @if($latestProducts->isNotEmpty())
+                        <a href="{{ route('products.index') }}" class="ed-btn ed-btn--line">See all products <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    @endif
                 </div>
-                @if($latestProducts->isNotEmpty())
-                    <a href="{{ route('products.index') }}" class="ed-btn ed-btn--line">See all products <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                @if($latestProducts->isEmpty())
+                    <x-marketplace.sourcing-request title="Looking for something specific?" text="New listings are being checked. Tell SBC what you need and the team will source it." />
+                @else
+                    <div class="row g-4">
+                        @foreach($latestProducts as $product)
+                            <div class="col-sm-6 col-lg-4 col-xl-3" data-reveal style="--d:{{ ($loop->index % 4) * 70 }}ms">
+                                @include('marketplace.components.product-card', ['product' => $product])
+                            </div>
+                        @endforeach
+                    </div>
                 @endif
             </div>
-            @if($latestProducts->isEmpty())
-                <x-marketplace.sourcing-request title="Looking for something specific?" text="New listings are being checked. Tell SBC what you need and the team will source it." />
-            @else
-                <div class="row g-4">
-                    @foreach($latestProducts as $product)
-                        <div class="col-sm-6 col-lg-4 col-xl-3" data-reveal style="--d:{{ ($loop->index % 4) * 70 }}ms">
-                            @include('marketplace.components.product-card', ['product' => $product])
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-        </div>
-    </section>
+        </section>
+    @endif
 
     {{-- Live manufacturers --}}
-    <section class="ed-section ed-section--flush-top" id="manufacturers">
-        <div class="container">
-            <div class="ed-head">
-                <div>
-                    <span class="ed-kicker" data-reveal>Trusted suppliers</span>
-                    <h2 class="ed-h2" data-reveal style="--d:80ms">Featured <em>manufacturers</em>.</h2>
-                    @if($featuredManufacturers->isNotEmpty())<p class="ed-lead" data-reveal style="--d:160ms">Document-verified suppliers with approved products.</p>@endif
+    @if($home['manufacturers']['is_visible'])
+        <section class="ed-section ed-section--flush-top" id="manufacturers">
+            <div class="container">
+                <div class="ed-head">
+                    <div>
+                        <span class="ed-kicker" data-reveal>{{ $home['manufacturers']['kicker'] }}</span>
+                        <h2 class="ed-h2" data-reveal style="--d:80ms">{{ accent_text($home['manufacturers']['heading']) }}</h2>
+                        @if($featuredManufacturers->isNotEmpty() && $home['manufacturers']['lead'])<p class="ed-lead" data-reveal style="--d:160ms">{{ $home['manufacturers']['lead'] }}</p>@endif
+                    </div>
+                    @if($featuredManufacturers->isNotEmpty())
+                        <a href="{{ route('manufacturers.index') }}" class="ed-btn ed-btn--line">See all manufacturers <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    @endif
                 </div>
-                @if($featuredManufacturers->isNotEmpty())
-                    <a href="{{ route('manufacturers.index') }}" class="ed-btn ed-btn--line">See all manufacturers <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                @if($featuredManufacturers->isEmpty())
+                    <x-marketplace.sourcing-request title="New manufacturers are being verified" text="You do not have to wait. Tell SBC what you need and the team will source it." />
+                @else
+                    <div class="sbc-mfg-featured-grid">
+                        @foreach($featuredManufacturers as $manufacturer)
+                            <div class="sbc-mfg-featured-grid__item" data-reveal style="--d:{{ ($loop->index % 2) * 80 }}ms">
+                                @include('marketplace.components.manufacturer-featured-row', ['manufacturer' => $manufacturer])
+                            </div>
+                        @endforeach
+                    </div>
                 @endif
             </div>
-            @if($featuredManufacturers->isEmpty())
-                <x-marketplace.sourcing-request title="New manufacturers are being verified" text="You do not have to wait. Tell SBC what you need and the team will source it." />
-            @else
-                <div class="sbc-mfg-featured-grid">
-                    @foreach($featuredManufacturers as $manufacturer)
-                        <div class="sbc-mfg-featured-grid__item" data-reveal style="--d:{{ ($loop->index % 2) * 80 }}ms">
-                            @include('marketplace.components.manufacturer-featured-row', ['manufacturer' => $manufacturer])
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-        </div>
-    </section>
+        </section>
+    @endif
 
-    {{-- What SBC commits to. The design has customer quotes here; add those once real ones exist. --}}
-    <section class="ed-section ed-section--flush-top" aria-labelledby="commitments-heading">
-        <div class="container">
-            <span class="ed-kicker" id="commitments-heading">What SBC stands behind</span>
-            <div class="ed-quotes">
-                <div class="ed-quote-stage">
-                    @foreach($commitments as $commitment)
-                        <div @class(['ed-quote', 'is-active' => $loop->first]) role="tabpanel" id="commitment-{{ $loop->index }}" aria-labelledby="commitment-tab-{{ $loop->index }}">
-                            <p>{{ $commitment['text'] }}</p>
-                            <div class="ed-quote__source"><span class="ed-quote__mark ed-solid--{{ $commitment['tone'] }}"><i class="bi bi-{{ $commitment['icon'] }}" aria-hidden="true"></i></span><span><b>{{ $commitment['tab'] }}</b><a href="{{ $commitment['url'] }}">{{ $commitment['source'] }}</a></span></div>
-                        </div>
-                    @endforeach
-                </div>
-                <div class="ed-quote-tabs" role="tablist" aria-labelledby="commitments-heading" data-tabs data-advance="6000">
-                    @foreach($commitments as $commitment)
-                        <button class="ed-quote-tab" role="tab" type="button" id="commitment-tab-{{ $loop->index }}" aria-controls="commitment-{{ $loop->index }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}"><b>{{ $commitment['tab'] }}</b><span>{{ $commitment['hint'] }}</span><i class="ed-quote-tab__bar" aria-hidden="true"></i></button>
-                    @endforeach
+    {{-- What SBC commits to. The design has customer quotes here; staff can enter those once real ones exist. --}}
+    @if($home['commitments']['is_visible'])
+        <section class="ed-section ed-section--flush-top" aria-labelledby="commitments-heading">
+            <div class="container">
+                <span class="ed-kicker" id="commitments-heading">{{ $home['commitments']['kicker'] }}</span>
+                <div class="ed-quotes">
+                    <div class="ed-quote-stage">
+                        @foreach($home['commitments']['items'] as $commitment)
+                            @php([$icon, $tone] = $commitmentLooks[$loop->index])
+                            <div @class(['ed-quote', 'is-active' => $loop->first]) role="tabpanel" id="commitment-{{ $loop->index }}" aria-labelledby="commitment-tab-{{ $loop->index }}">
+                                <p>{{ $commitment['text'] }}</p>
+                                <div class="ed-quote__source"><span class="ed-quote__mark ed-solid--{{ $tone }}"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i></span><span><b>{{ $commitment['tab'] }}</b>@if($commitment['link_label'] && $commitment['link_page'])<a href="{{ route($commitment['link_page']) }}">{{ $commitment['link_label'] }}</a>@else{{ $commitment['hint'] }}@endif</span></div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="ed-quote-tabs" role="tablist" aria-labelledby="commitments-heading" data-tabs data-advance="6000">
+                        @foreach($home['commitments']['items'] as $commitment)
+                            <button class="ed-quote-tab" role="tab" type="button" id="commitment-tab-{{ $loop->index }}" aria-controls="commitment-{{ $loop->index }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}"><b>{{ $commitment['tab'] }}</b><span>{{ $commitment['hint'] }}</span><i class="ed-quote-tab__bar" aria-hidden="true"></i></button>
+                        @endforeach
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    @endif
 
     {{-- Latest from the blog (only once articles are published) --}}
-    @if(($latestPosts ?? collect())->isNotEmpty())
+    @if($latestPosts->isNotEmpty() && $home['blog']['is_visible'])
         <section class="ed-section ed-section--flush-top">
             <div class="container">
                 <div class="ed-head">
                     <div>
-                        <span class="ed-kicker" data-reveal>Latest from the Blog</span>
-                        <h2 class="ed-h2" data-reveal style="--d:80ms">Notes on <em>sourcing</em> well.</h2>
+                        <span class="ed-kicker" data-reveal>{{ $home['blog']['kicker'] }}</span>
+                        <h2 class="ed-h2" data-reveal style="--d:80ms">{{ accent_text($home['blog']['heading']) }}</h2>
                     </div>
                     <a href="{{ route('blog.index') }}" class="ed-btn ed-btn--line">Read the Blog <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                 </div>
@@ -336,46 +345,44 @@
         </section>
     @endif
 
-    {{-- FAQ: short versions of the answers on the FAQ page --}}
-    <section class="ed-section ed-section--flush-top" id="faq">
-        <div class="container">
-            <div class="text-center">
-                <span class="ed-kicker" data-reveal>FAQ</span>
-                <h2 class="ed-h2" data-reveal style="--d:80ms">Questions, <em>answered</em>.</h2>
+    {{-- FAQ: short answers, with a link to the full page --}}
+    @if($home['faq']['is_visible'])
+        <section class="ed-section ed-section--flush-top" id="faq">
+            <div class="container">
+                <div class="text-center">
+                    <span class="ed-kicker" data-reveal>{{ $home['faq']['kicker'] }}</span>
+                    <h2 class="ed-h2" data-reveal style="--d:80ms">{{ accent_text($home['faq']['heading']) }}</h2>
+                </div>
+                <div class="ed-faq" data-faq>
+                    @foreach($home['faq']['items'] as $item)
+                        <div @class(['ed-faq__item', 'is-open' => $loop->first])>
+                            <h3><button type="button" aria-expanded="{{ $loop->first ? 'true' : 'false' }}" aria-controls="faq-{{ $loop->index }}">{{ $item['question'] }}<span class="ed-faq__plus" aria-hidden="true"><i class="bi bi-plus-lg"></i></span></button></h3>
+                            <div class="ed-faq__body" id="faq-{{ $loop->index }}"><div><p>{!! nl2br(e($item['answer'])) !!}</p></div></div>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="text-center mt-4 mb-0"><a href="{{ route('pages.faq') }}" class="ed-link">Read all questions</a></p>
             </div>
-            <div class="ed-faq" data-faq>
-                @foreach([
-                    ['How are manufacturers verified?', 'Each manufacturer sends its GST, PAN and business details. The SBC team checks them before the profile or any product goes live.'],
-                    ['Do I need an account to buy?', 'No. Send a quote request with what you need, how many and by when. You get a reference number straight away, and the SBC team replies with prices.'],
-                    ['Can I order a sample before a bulk order?', 'Yes. Use “Order Sample” on a product page. SBC arranges it with the manufacturer, so you can check the goods before you commit to a quantity.'],
-                    ['Can I contact manufacturers directly?', 'No. SBC handles all contact, payment and coordination. Your phone, email and address are not passed to the manufacturer.'],
-                    ['What if something arrives damaged or wrong?', "Report it within {$returnHours} hours of delivery, with photos, through the form on the Returns & Exchanges page. SBC reviews each report."],
-                ] as [$question, $answer])
-                    <div @class(['ed-faq__item', 'is-open' => $loop->first])>
-                        <h3><button type="button" aria-expanded="{{ $loop->first ? 'true' : 'false' }}" aria-controls="faq-{{ $loop->index }}">{{ $question }}<span class="ed-faq__plus" aria-hidden="true"><i class="bi bi-plus-lg"></i></span></button></h3>
-                        <div class="ed-faq__body" id="faq-{{ $loop->index }}"><div><p>{{ $answer }}</p></div></div>
-                    </div>
-                @endforeach
-            </div>
-            <p class="text-center mt-4 mb-0"><a href="{{ route('pages.faq') }}" class="ed-link">Read all questions</a></p>
-        </div>
-    </section>
+        </section>
+    @endif
 
     {{-- Call to action --}}
-    <section class="ed-section ed-section--flush-top">
-        <div class="container">
-            <div class="ed-cta" data-cta data-reveal>
-                <img src="{{ marketplace_image('sports/workshop.svg') }}" alt="" loading="lazy">
-                <div class="ed-cta__inner">
-                    <span class="ed-kicker ed-kicker--on-dark">Ready when you are</span>
-                    <h2 class="ed-h2">Tell us what you need. <em>We’ll find who makes it.</em></h2>
-                    <p>Which sports goods, how many and by when. One request, one reference number and one team until delivery.</p>
-                    <div class="ed-actions">
-                        <a href="{{ route('quote.create') }}" class="ed-btn ed-btn--accent">Request a Quote <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                        @guest<a href="{{ route('register.manufacturer') }}" class="ed-btn ed-btn--line">Join as Manufacturer</a>@endguest
+    @if($home['banner']['is_visible'])
+        <section class="ed-section ed-section--flush-top">
+            <div class="container">
+                <div class="ed-cta" data-cta data-reveal>
+                    <img src="{{ $home['banner']['image_url'] }}" alt="" loading="lazy">
+                    <div class="ed-cta__inner">
+                        <span class="ed-kicker ed-kicker--on-dark">{{ $home['banner']['kicker'] }}</span>
+                        <h2 class="ed-h2">{{ accent_text($home['banner']['heading']) }}</h2>
+                        <p>{{ $home['banner']['text'] }}</p>
+                        <div class="ed-actions">
+                            <a href="{{ route('quote.create') }}" class="ed-btn ed-btn--accent">{{ $home['banner']['button'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                            @guest<a href="{{ route('register.manufacturer') }}" class="ed-btn ed-btn--line">{{ $home['banner']['button_guest'] }}</a>@endguest
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    @endif
 @endsection

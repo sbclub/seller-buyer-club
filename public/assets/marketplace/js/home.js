@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /** Rolling product word in the headline. The last word repeats the first, so the loop has no seam. */
     function setUpSlot() {
         const slot = document.querySelector('[data-slot]');
-        if (!slot || reduceMotion) {
+        if (!slot || slot.children.length < 2 || reduceMotion) {
             return;
         }
         const last = slot.children.length - 1;

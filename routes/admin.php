@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignReferenceController;
+use App\Http\Controllers\Admin\HomePageController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ManufacturerController;
 use App\Http\Controllers\Admin\ManufacturerImportController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SampleRequestController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\UserController;
+use App\Support\HomePageSections;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
@@ -54,6 +56,18 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         Route::resource($uri, $controller)->parameters($parameters)->only(['index', 'show'])->middleware("permission:{$permission}.view");
         Route::resource($uri, $controller)->parameters($parameters)->only('destroy')->middleware("permission:{$permission}.delete");
     }
+
+    Route::controller(HomePageController::class)
+        ->prefix('home-page')
+        ->name('home-page.')
+        ->middleware('permission:home_page.update')
+        ->whereIn('section', array_keys(HomePageSections::all()))
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{section}', 'edit')->name('edit');
+            Route::put('/{section}', 'update')->name('update');
+            Route::delete('/{section}', 'reset')->name('reset');
+        });
 
     Route::patch('manufacturers/{manufacturer}/status', [ManufacturerController::class, 'updateStatus'])
         ->middleware('permission:manufacturer.update')

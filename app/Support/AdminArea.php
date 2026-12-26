@@ -23,6 +23,7 @@ final class AdminArea
         'attribute.view' => 'admin.category-attributes.index',
         'blog_post.view' => 'admin.blog-posts.index',
         'blog_category.view' => 'admin.blog-categories.index',
+        'home_page.update' => 'admin.home-page.index',
         'user.view' => 'admin.users.index',
         'role.view' => 'admin.roles.index',
     ];

@@ -139,8 +139,20 @@
                 </li>
             @endcan
 
-            @canany(['blog_post.view', 'blog_category.view'])
+            @canany(['blog_post.view', 'blog_category.view', 'home_page.update'])
                 <li class="sidebar-label">Content</li>
+            @endcanany
+
+            @can('home_page.update')
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.home-page.index') }}" class="sidebar-link {{ request()->routeIs('admin.home-page.*') ? 'active' : '' }}">
+                        <i class="bi bi-house-gear sidebar-icon"></i>
+                        <span>Home Page</span>
+                    </a>
+                </li>
+            @endcan
+
+            @canany(['blog_post.view', 'blog_category.view'])
                 <li class="sidebar-item">
                     <a href="#blogMenu" class="sidebar-link sidebar-has-submenu {{ $blogOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" role="button" aria-controls="blogMenu" aria-expanded="{{ $blogOpen ? 'true' : 'false' }}">
                         <i class="bi bi-journal-richtext sidebar-icon"></i>
