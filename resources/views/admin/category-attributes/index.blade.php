@@ -89,7 +89,8 @@
                     @forelse($attributes as $attribute)
                         <tr>
                             <td>
-                                <strong>{{ $attribute->name }}</strong>
+                                <strong>{{ $attribute->name }}</strong>@if($attribute->unit) <span class="text-muted">({{ $attribute->unit }})</span>@endif
+
                                 <div class="small text-muted"><code>{{ $attribute->slug }}</code></div>
                             </td>
                             <td>
@@ -102,6 +103,7 @@
                                 @if($attribute->is_required)<span class="badge text-bg-danger">Required</span>@endif
                                 @if($attribute->is_filterable)<span class="badge text-bg-info">Filter</span>@endif
                                 @if($attribute->is_variant)<span class="badge text-bg-warning">Variant</span>@endif
+                                @if(! $attribute->category->parent_id && $attribute->applies_to_children)<span class="badge text-bg-light border">Subcategories</span>@endif
                             </td>
                             <td>
                                 <span @class(['badge', 'text-bg-success' => $attribute->is_active, 'text-bg-secondary' => ! $attribute->is_active])>

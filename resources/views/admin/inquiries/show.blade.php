@@ -16,12 +16,12 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <div class="text-muted small">Product</div>
-                        <div class="fw-semibold">{{ $inquiry->product?->name }}</div>
-                        <div class="text-muted small">SKU: {{ $inquiry->product?->sku }}</div>
+                        <div class="fw-semibold">{{ $inquiry->productLabel() }}@if($inquiry->productIsDeleted()) <span class="badge text-bg-secondary">Deleted item</span>@endif</div>
+                        @if($inquiry->product)<div class="text-muted small">SKU: {{ $inquiry->product->sku }}</div>@endif
                     </div>
                     <div class="mb-3">
                         <div class="text-muted small">Manufacturer</div>
-                        <div>{{ $inquiry->manufacturer?->company_name }}</div>
+                        <div>{{ $inquiry->manufacturer?->company_name ?? 'Not chosen yet' }}</div>
                     </div>
                     <div class="mb-3">
                         <div class="text-muted small">Subject</div>
@@ -38,6 +38,10 @@
                 <div class="card-header bg-white fw-semibold">Contact Information</div>
                 <div class="card-body">
                     <dl class="row mb-0">
+                        @if($inquiry->company_name)
+                            <dt class="col-sm-3">Company</dt>
+                            <dd class="col-sm-9">{{ $inquiry->company_name }}</dd>
+                        @endif
                         <dt class="col-sm-3">Name</dt>
                         <dd class="col-sm-9">{{ $inquiry->contact_name }}</dd>
                         <dt class="col-sm-3">Email</dt>
@@ -65,7 +69,7 @@
                 <div class="card-body">
                     @php $status = $inquiry->status; @endphp
                     <p class="mb-3"><span class="badge {{ $status->badgeClass() }}">{{ $status->label() }}</span></p>
-                    <p class="text-muted small mb-3">Submitted {{ $inquiry->created_at->format('M d, Y H:i') }}</p>
+                    <p class="text-muted small mb-3">Submitted {{ $inquiry->created_at->timezone(config('app.display_timezone'))->format('M d, Y H:i') }}</p>
 
                     @can('update', $inquiry)
                         <form method="POST" action="{{ route('admin.inquiries.update-status', $inquiry) }}">
@@ -84,6 +88,7 @@
                     @endcan
                 </div>
             </div>
+            @include('admin.partials.case-workflow', ['case' => $inquiry, 'type' => 'inquiries'])
         </div>
     </div>
 @endsection

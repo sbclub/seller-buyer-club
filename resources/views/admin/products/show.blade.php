@@ -5,24 +5,46 @@
 @section('content')
     <x-admin.page-header :title="$product->name" :description="'SKU: ' . $product->sku">
         <x-slot:actions>
+            @if($product->isPubliclyVisible())
+                <a class="btn btn-light border" href="{{ route('products.show', $product->slug) }}" target="_blank" rel="noopener">View on website</a>
+            @endif
             @can('update', $product)
+                @if($product->status === \App\Enums\ProductStatus::Approved)
+                    <form method="POST" action="{{ route('admin.products.update-status', $product) }}" onsubmit="return confirm('Take this product off the marketplace?')">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="status" value="draft">
+                        <button class="btn btn-outline-danger">Unpublish</button>
+                    </form>
+                @endif
                 <a class="btn btn-primary" href="{{ route('admin.products.edit', $product) }}">Edit</a>
             @endcan
         </x-slot:actions>
     </x-admin.page-header>
+
+    @if($product->isPubliclyVisible())
+        <div class="alert alert-success">Visible on the marketplace.</div>
+    @else
+        <div class="alert alert-info">
+            Private: guests cannot see this product.
+            @if($publicationIssues !== [])
+                <div class="mt-2 fw-semibold">Before it can be published:</div>
+                <ul class="mb-0">@foreach($publicationIssues as $issue)<li>{{ $issue }}</li>@endforeach</ul>
+            @endif
+        </div>
+    @endif
 
     <div class="row g-4 mb-4">
         <div class="col-md-3">
             <div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Status</div><div class="fw-semibold">{{ $product->status->label() }}</div></div></div>
         </div>
         <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Base Price</div><div class="fw-semibold">₹{{ number_format((float) $product->base_price, 2) }}</div></div></div>
+            <div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Price</div><div class="fw-semibold">{{ $product->priceLabel() }}</div></div></div>
         </div>
         <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">MOQ</div><div class="fw-semibold">{{ $product->moq }}</div></div></div>
+            <div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">MOQ</div><div class="fw-semibold">{{ $product->moqLabel() }}</div></div></div>
         </div>
         <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Stock</div><div class="fw-semibold">{{ $product->inventory?->stock_quantity ?? 0 }}</div></div></div>
+            <div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted small">Stock</div><div class="fw-semibold">{{ $product->stockStatusLabel() }}</div></div></div>
         </div>
     </div>
 
@@ -54,8 +76,8 @@
         <div class="col-lg-8">
             <x-admin.form-card title="Product Information">
                 <dl class="row mb-0">
-                    <dt class="col-sm-3">Category</dt><dd class="col-sm-9"><a href="{{ route('admin.categories.show', $product->category) }}">{{ $product->category->name }}</a></dd>
-                    <dt class="col-sm-3">Manufacturer</dt><dd class="col-sm-9"><a href="{{ route('admin.manufacturers.show', $product->manufacturer) }}">{{ $product->manufacturer->company_name }}</a></dd>
+                    <dt class="col-sm-3">Category</dt><dd class="col-sm-9">@if($product->category)<a href="{{ route('admin.categories.show', $product->category) }}">{{ $product->category->getBreadcrumbPath() }}</a>@else — @endif</dd>
+                    <dt class="col-sm-3">Supplier</dt><dd class="col-sm-9">@if($product->manufacturer)<a href="{{ route('admin.manufacturers.show', $product->manufacturer) }}">{{ $product->manufacturer->company_name }}</a> <span class="text-muted">({{ $product->manufacturer->approval_status->label() }})</span>@else — @endif</dd>
                     <dt class="col-sm-3">Brand</dt><dd class="col-sm-9">{{ $product->brand ?: '—' }}</dd>
                     <dt class="col-sm-3">Short Description</dt><dd class="col-sm-9">{{ $product->short_description ?: '—' }}</dd>
                     <dt class="col-sm-3">Description</dt><dd class="col-sm-9">{{ $product->description ?: '—' }}</dd>
@@ -65,9 +87,9 @@
                 </dl>
             </x-admin.form-card>
 
-            <x-admin.form-card title="Pricing Tiers">
+            <x-admin.form-card title="Volume pricing">
                 @if($product->pricingTiers->isEmpty())
-                    <p class="text-muted mb-0">No pricing tiers configured. Base price applies.</p>
+                    <p class="text-muted mb-0">No volume prices. The base price applies to every quantity.</p>
                 @else
                     <div class="table-responsive">
                         <table class="table table-sm mb-0">
@@ -85,17 +107,14 @@
                 @endif
             </x-admin.form-card>
 
-            <x-admin.form-card title="Dynamic Attributes">
+            <x-admin.form-card title="Specifications">
                 @if($product->attributeValues->isEmpty())
-                    <p class="text-muted mb-0">No attribute values stored.</p>
+                    <p class="text-muted mb-0">No specifications saved yet.</p>
                 @else
                     <dl class="row mb-0">
                         @foreach($product->attributeValues as $attributeValue)
-                            <dt class="col-sm-4">{{ $attributeValue->attribute->name }}</dt>
-                            <dd class="col-sm-8">
-                                @php $decoded = json_decode($attributeValue->value, true); @endphp
-                                {{ is_array($decoded) ? implode(', ', $decoded) : $attributeValue->value }}
-                            </dd>
+                            <dt class="col-sm-4">{{ $attributeValue->attribute?->name ?? 'Removed attribute' }}</dt>
+                            <dd class="col-sm-8">{{ $attributeValue->displayValue() }}</dd>
                         @endforeach
                     </dl>
                 @endif
@@ -108,8 +127,8 @@
                             <div class="col-md-4">
                                 <div class="border rounded p-2 h-100">
                                     <div class="fw-semibold"><a href="{{ route('admin.products.show', $related) }}">{{ $related->name }}</a></div>
-                                    <div class="small text-muted">{{ $related->manufacturer->company_name }}</div>
-                                    <div class="small">From ₹{{ number_format($related->startingPrice(), 2) }}</div>
+                                    <div class="small text-muted">{{ $related->manufacturer?->company_name }}</div>
+                                    <div class="small">{{ $related->priceLabel() }}</div>
                                 </div>
                             </div>
                         @endforeach
@@ -148,10 +167,10 @@
             </x-admin.form-card>
 
             <x-admin.form-card title="Inventory">
-                <p class="mb-1">Quantity: <strong>{{ $product->inventory?->stock_quantity ?? 0 }}</strong></p>
-                <p class="mb-1">Status: <strong>{{ str($product->inventory?->stock_status ?? 'not_set')->replace('_', ' ')->headline() }}</strong></p>
-                <p class="mb-1">Lead Time: <strong>{{ $product->inventory?->lead_time_days ?? '—' }} days</strong></p>
-                <p class="mb-0">Manufacturing: <strong>{{ $product->inventory?->manufacturing_time_days ?? '—' }} days</strong></p>
+                <p class="mb-1">Quantity: <strong>{{ $product->inventory?->stock_quantity ?? 'Not confirmed' }}</strong></p>
+                <p class="mb-1">Status: <strong>{{ $product->stockStatusLabel() }}</strong></p>
+                <p class="mb-1">Lead Time: <strong>{{ $product->inventory?->lead_time_days === null ? 'Not confirmed' : $product->inventory->lead_time_days.' days' }}</strong></p>
+                <p class="mb-0">Manufacturing: <strong>{{ $product->inventory?->manufacturing_time_days === null ? 'Not confirmed' : $product->inventory->manufacturing_time_days.' days' }}</strong></p>
             </x-admin.form-card>
 
             <x-admin.form-card title="Activity Log">

@@ -100,7 +100,11 @@
                                 <h2>No articles here yet</h2>
                                 <p>New guides and market updates are on the way.</p>
                             @endif
-                            <a href="{{ route('blog.index') }}" class="btn btn-sbc-primary mt-2">View all articles</a>
+                            @if($search || $activeCategory || $activeTag)
+                                <a href="{{ route('blog.index') }}" class="btn btn-sbc-primary mt-2">View all articles</a>
+                            @else
+                                <a href="{{ route('products.index') }}" class="btn btn-sbc-primary mt-2">Browse sports goods</a>
+                            @endif
                         </div>
                     @else
                         <div class="row g-4">

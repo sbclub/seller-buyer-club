@@ -7,6 +7,7 @@ use App\Http\Controllers\Marketplace\ManufacturerController;
 use App\Http\Controllers\Marketplace\PageController;
 use App\Http\Controllers\Marketplace\ProductController;
 use App\Http\Controllers\Marketplace\ProductInquiryController;
+use App\Http\Controllers\Marketplace\QuoteRequestController;
 use App\Http\Controllers\Marketplace\ReturnRequestController;
 use App\Http\Controllers\Marketplace\SampleRequestController;
 use Illuminate\Support\Facades\Route;
@@ -18,8 +19,15 @@ Route::get('/manufacturers/{manufacturer:company_slug}', [ManufacturerController
 
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
-Route::post('/products/{product:slug}/inquiries', [ProductInquiryController::class, 'store'])->name('products.inquiries.store');
-Route::post('/products/{product:slug}/sample-requests', [SampleRequestController::class, 'store'])->name('products.sample-requests.store');
+
+Route::middleware('throttle:submissions')->group(function () {
+    Route::post('/products/{product:slug}/inquiries', [ProductInquiryController::class, 'store'])->name('products.inquiries.store');
+    Route::post('/products/{product:slug}/sample-requests', [SampleRequestController::class, 'store'])->name('products.sample-requests.store');
+    Route::post('/request-quote', [QuoteRequestController::class, 'store'])->name('quote.store');
+    Route::post('/return-exchange', [ReturnRequestController::class, 'store'])->name('pages.return-exchange.store');
+    Route::post('/contact', [ContactMessageController::class, 'store'])->name('pages.contact.store');
+});
+Route::get('/request-quote', [QuoteRequestController::class, 'create'])->name('quote.create');
 
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/category/{slug}', [BlogController::class, 'category'])->name('blog.category');
@@ -28,10 +36,8 @@ Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 
 Route::get('/shipping-policy', [PageController::class, 'shippingPolicy'])->name('pages.shipping-policy');
 Route::get('/return-exchange', [PageController::class, 'returnExchange'])->name('pages.return-exchange');
-Route::post('/return-exchange', [ReturnRequestController::class, 'store'])->name('pages.return-exchange.store');
 Route::get('/faq', [PageController::class, 'faq'])->name('pages.faq');
 Route::get('/contact', [PageController::class, 'contact'])->name('pages.contact');
-Route::post('/contact', [ContactMessageController::class, 'store'])->name('pages.contact.store');
 Route::get('/about', [PageController::class, 'about'])->name('pages.about');
 Route::get('/careers', [PageController::class, 'careers'])->name('pages.careers');
 Route::get('/privacy', [PageController::class, 'privacy'])->name('pages.privacy');

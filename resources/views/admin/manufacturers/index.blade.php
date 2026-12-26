@@ -6,6 +6,9 @@
     <x-admin.page-header title="Manufacturers" description="Manage supplier profiles, documents, and approval status.">
         <x-slot:actions>
             @can('create', \App\Models\Manufacturer::class)
+                <a class="btn btn-outline-primary" href="{{ route('admin.manufacturer-imports.index') }}">
+                    <i class="bi bi-upload me-1"></i> Import
+                </a>
                 <a class="btn btn-primary" href="{{ route('admin.manufacturers.create') }}">
                     <i class="bi bi-plus-lg me-1"></i> Add Manufacturer
                 </a>
@@ -13,8 +16,16 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    @if(($filters['queue'] ?? null) === 'review')
+        <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>Showing suppliers awaiting review (Pending and Under Review).</span>
+            <a class="btn btn-sm btn-light border" href="{{ route('admin.manufacturers.index') }}">Show all</a>
+        </div>
+    @endif
+
     <x-admin.filter-bar searchPlaceholder="Search company, contact, email, GST, PAN...">
         <x-slot:filters>
+            @if($filters['queue'] ?? null)<input type="hidden" name="queue" value="{{ $filters['queue'] }}">@endif
             <div class="col-md-2">
                 <input type="text" name="company_name" class="form-control form-control-sm" placeholder="Company name" value="{{ $filters['company_name'] ?? '' }}">
             </div>
@@ -77,10 +88,10 @@
                                 </div>
                             </td>
                             <td>
-                                {{ $manufacturer->contact_person_name }}
-                                <div class="small text-muted">{{ $manufacturer->email }} · {{ $manufacturer->phone }}</div>
+                                {{ $manufacturer->contact_person_name ?: '—' }}
+                                <div class="small text-muted">{{ collect([$manufacturer->email, $manufacturer->phone])->filter()->join(' · ') ?: 'No contact details yet' }}</div>
                             </td>
-                            <td>{{ $manufacturer->business_type ?: '—' }}</td>
+                            <td>{{ $manufacturer->businessTypeLabel() ?: '—' }}</td>
                             <td class="small">
                                 <div>{{ $manufacturer->gst_number ?: '—' }}</div>
                                 <div class="text-muted">{{ $manufacturer->pan_number ?: '—' }}</div>
@@ -95,6 +106,7 @@
                                     'text-bg-danger' => $status === \App\Enums\ManufacturerApprovalStatus::Rejected,
                                     'text-bg-warning' => in_array($status, [\App\Enums\ManufacturerApprovalStatus::Pending, \App\Enums\ManufacturerApprovalStatus::UnderReview], true),
                                     'text-bg-secondary' => $status === \App\Enums\ManufacturerApprovalStatus::Suspended,
+                                    'text-bg-light border' => $status === \App\Enums\ManufacturerApprovalStatus::Draft,
                                 ])>{{ $status instanceof \App\Enums\ManufacturerApprovalStatus ? $status->label() : str($status)->headline() }}</span>
                             </td>
                             <td class="text-end">

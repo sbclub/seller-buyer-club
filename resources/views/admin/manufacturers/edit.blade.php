@@ -13,7 +13,12 @@
             </div>
             <div class="card-footer bg-white text-end">
                 <a class="btn btn-light border" href="{{ route('admin.manufacturers.show', $manufacturer) }}">Cancel</a>
-                <button class="btn btn-primary">Save Changes</button>
+                @if($manufacturer->isDraft())
+                    <button class="btn btn-outline-primary" name="save_as_draft" value="1" data-save-draft>Save as private draft</button>
+                    <button class="btn btn-primary">Send for review</button>
+                @else
+                    <button class="btn btn-primary">Save Changes</button>
+                @endif
             </div>
         </div>
     </form>

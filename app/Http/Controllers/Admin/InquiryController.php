@@ -30,7 +30,7 @@ class InquiryController extends Controller
     {
         $this->authorize('view', $inquiry);
 
-        $inquiry->load(['product.manufacturer', 'manufacturer', 'buyer.user']);
+        $inquiry->load(['product.manufacturer', 'manufacturer', 'buyer.user', 'assignee', 'category']);
 
         return view('admin.inquiries.show', [
             'inquiry' => $inquiry,

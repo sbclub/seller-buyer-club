@@ -30,7 +30,7 @@ class SampleRequestController extends Controller
     {
         $this->authorize('view', $sampleRequest);
 
-        $sampleRequest->load(['product.manufacturer', 'manufacturer', 'buyer.user']);
+        $sampleRequest->load(['product.manufacturer', 'manufacturer', 'buyer.user', 'assignee']);
 
         return view('admin.sample-requests.show', [
             'sampleRequest' => $sampleRequest,

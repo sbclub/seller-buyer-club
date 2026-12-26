@@ -624,6 +624,15 @@
         flex-direction: column-reverse;
     }
 
+    /* The desktop minimum height would force a 4:3 picture wider than a 360px screen. */
+    .sbc-pdp-main-image {
+        min-height: 0;
+    }
+
+    .sbc-pdp-main-wrap {
+        width: 100%;
+    }
+
     .sbc-pdp-thumbs-col {
         flex-direction: row;
         width: 100%;

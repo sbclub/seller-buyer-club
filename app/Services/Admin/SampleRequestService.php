@@ -18,7 +18,7 @@ class SampleRequestService
     public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $query = SampleRequest::query()
-            ->with(['product', 'manufacturer', 'buyer.user']);
+            ->with(['product', 'manufacturer', 'buyer.user', 'assignee']);
 
         if ($search = trim((string) ($filters['search'] ?? ''))) {
             $query->where(function ($builder) use ($search) {
@@ -32,6 +32,10 @@ class SampleRequestService
 
         if ($status = $filters['status'] ?? null) {
             $query->where('status', $status);
+        }
+
+        if ($owner = $filters['owner'] ?? null) {
+            $query->ownedBy($owner, auth()->id());
         }
 
         if ($productId = $filters['product_id'] ?? null) {

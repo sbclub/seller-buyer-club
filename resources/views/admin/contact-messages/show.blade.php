@@ -50,7 +50,7 @@
                 <div class="card-body">
                     @php $status = $contactMessage->status; @endphp
                     <p class="mb-3"><span class="badge {{ $status->badgeClass() }}">{{ $status->label() }}</span></p>
-                    <p class="text-muted small mb-3">Submitted {{ $contactMessage->created_at->format('M d, Y H:i') }}</p>
+                    <p class="text-muted small mb-3">Submitted {{ $contactMessage->created_at->timezone(config('app.display_timezone'))->format('M d, Y H:i') }}</p>
 
                     @can('update', $contactMessage)
                         <form method="POST" action="{{ route('admin.contact-messages.update-status', $contactMessage) }}">
@@ -69,6 +69,7 @@
                     @endcan
                 </div>
             </div>
+            @include('admin.partials.case-workflow', ['case' => $contactMessage, 'type' => 'contact-messages'])
         </div>
     </div>
 @endsection

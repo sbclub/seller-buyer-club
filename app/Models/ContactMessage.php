@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Enums\ContactMessageStatus;
+use App\Models\Concerns\HasStaffWorkflow;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ContactMessage extends Model
 {
-    use HasUuid, SoftDeletes;
+    use HasStaffWorkflow, HasUuid, SoftDeletes;
 
     public $incrementing = false;
 
@@ -21,6 +22,8 @@ class ContactMessage extends Model
     {
         return [
             'status' => ContactMessageStatus::class,
+            'closed_at' => 'datetime',
+            'confirmation_sent_at' => 'datetime',
         ];
     }
 

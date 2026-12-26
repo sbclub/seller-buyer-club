@@ -32,7 +32,7 @@ class ContactMessageController extends Controller
         $this->authorize('view', $contactMessage);
 
         return view('admin.contact-messages.show', [
-            'contactMessage' => $contactMessage,
+            'contactMessage' => $contactMessage->load('assignee'),
             'statuses' => ContactMessageStatus::cases(),
         ]);
     }

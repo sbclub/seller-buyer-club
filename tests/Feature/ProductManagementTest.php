@@ -14,11 +14,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Concerns\BuildsCatalogue;
 use Tests\TestCase;
 
 class ProductManagementTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsCatalogue, RefreshDatabase;
 
     private User $admin;
 
@@ -136,16 +137,7 @@ class ProductManagementTest extends TestCase
 
     public function test_admin_can_update_product_status(): void
     {
-        [$manufacturer, $category] = $this->seedManufacturerAndCategory();
-        $product = Product::create([
-            'manufacturer_id' => $manufacturer->id,
-            'category_id' => $category->id,
-            'name' => 'Status Product',
-            'slug' => 'status-product',
-            'sku' => 'STATUS-1',
-            'base_price' => 100,
-            'status' => ProductStatus::PendingApproval->value,
-        ]);
+        $product = $this->product(['status' => ProductStatus::PendingApproval->value]);
 
         $this->actingAs($this->admin)
             ->patch(route('admin.products.update-status', $product), [
@@ -235,7 +227,7 @@ class ProductManagementTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.products.show', $product))
             ->assertOk()
-            ->assertSee('Pricing Tiers')
+            ->assertSee('Volume pricing')
             ->assertSee('Related Product')
             ->assertSee('Activity Log');
     }

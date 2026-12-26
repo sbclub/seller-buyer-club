@@ -185,8 +185,17 @@
         });
     }
 
-    /** Validate every field in a container (a form, tab pane or wizard step). Returns the invalid fields. */
-    function validate(container) {
+    function onlyMissing(field) {
+        var v = field.validity;
+        return v.valueMissing || (field.type === 'file' && field.dataset.required === 'true' && !(field.files && field.files.length));
+    }
+
+    /**
+     * Validate every field in a container (a form, tab pane or wizard step). Returns the invalid fields.
+     * With { allowEmpty: true } (saving a draft) empty required fields are accepted; wrong formats are not.
+     */
+    function validate(container, options) {
+        var allowEmpty = !!(options && options.allowEmpty);
         var invalid = [];
         var seenRadioGroups = {};
 
@@ -196,7 +205,7 @@
                 seenRadioGroups[field.name] = true;
             }
 
-            if (check(field)) {
+            if (check(field) || (allowEmpty && field.dataset.requiredForDraft === undefined && onlyMissing(field))) {
                 clearError(field, field.dataset.dirty === '1');
             } else {
                 showError(field, messageFor(field));

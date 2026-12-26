@@ -1,7 +1,7 @@
 @extends('marketplace.layouts.app')
 
 @section('title', $product->name)
-@section('meta_description', Str::limit($product->short_description ?: $product->description, 160))
+@section('meta_description', Str::limit(($product->short_description ?: $product->description) ?? $product->name.' in bulk through Seller Buyer Club.', 160))
 
 @push('styles')
     <link href="{{ asset('assets/marketplace/css/product-detail.css') }}" rel="stylesheet">
@@ -11,9 +11,8 @@
 @section('content')
 @php
     $manufacturer = $product->manufacturer;
-    $priceRange = $product->priceRange();
-    $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
-    $location = $address ? collect([$address->city, $address->state, $address->country])->filter()->join(', ') : 'India';
+    $location = $manufacturer->publicLocation() ?? 'India';
+    $leadTime = $product->inventory?->lead_time_days;
     $yearsInBusiness = $manufacturer->established_year ? (date('Y') - (int) $manufacturer->established_year) : null;
 
     $galleryImages = collect();
@@ -51,7 +50,7 @@
 
     $contactName = old('contact_name', auth()->user()?->name);
     $contactEmail = old('contact_email', auth()->user()?->email);
-    $contactPhone = old('contact_phone', auth()->user()?->buyer?->primaryContact?->phone ?? '');
+    $contactPhone = old('contact_phone', auth()->user()?->buyer?->primaryContact?->phone ?? auth()->user()?->phone);
 @endphp
 
 <div class="container sbc-pdp" x-data="productDetail(@js([
@@ -66,12 +65,7 @@
         <span class="text-sbc-primary fw-semibold">{{ Str::limit($product->name, 60) }}</span>
     </nav>
 
-    @if(session('status'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('status') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+    @include('marketplace.partials.submission-receipt')
     @if($errors->any())
         <div class="alert alert-danger">
             <strong>Please fix the following:</strong>
@@ -162,13 +156,9 @@
                     <div class="sbc-pdp-section-label">Key Specifications</div>
                     <div class="sbc-pdp-attr-grid">
                         @foreach($product->attributeValues as $value)
-                            @php
-                                $decoded = json_decode($value->value, true);
-                                $display = is_array($decoded) ? implode(', ', $decoded) : $value->value;
-                            @endphp
                             <span class="sbc-pdp-attr-chip">
                                 <i class="bi bi-check2-circle"></i>
-                                <span>{{ $value->attribute->name }}: <strong>{{ $display }}</strong></span>
+                                <span>{{ $value->attribute->name }}: <strong>{{ $value->displayValue() }}</strong></span>
                             </span>
                         @endforeach
                     </div>
@@ -180,8 +170,8 @@
                     @if($product->inventory?->stock_quantity)
                         <span class="sbc-pdp-attr-chip"><i class="bi bi-stack"></i> {{ number_format($product->inventory->stock_quantity) }} units</span>
                     @endif
-                    @if($product->inventory?->lead_time_days)
-                        <span class="sbc-pdp-attr-chip"><i class="bi bi-truck"></i> {{ $product->inventory->lead_time_days }} day lead time</span>
+                    @if($leadTime !== null)
+                        <span class="sbc-pdp-attr-chip"><i class="bi bi-truck"></i> {{ $leadTime }} day lead time</span>
                     @endif
                     @if($product->inventory?->manufacturing_time_days)
                         <span class="sbc-pdp-attr-chip"><i class="bi bi-gear"></i> {{ $product->inventory->manufacturing_time_days }} day production</span>
@@ -205,31 +195,16 @@
             <h1 class="sbc-pdp-title">{{ $product->name }}</h1>
 
             <div class="sbc-pdp-meta-row">
-                <span class="sbc-pdp-rating">
-                    <span class="stars">★★★★★</span>
-                    <span>Verified Product</span>
-                </span>
                 <span><i class="bi bi-upc-scan me-1"></i>SKU: <strong>{{ $product->sku }}</strong></span>
                 @if($product->brand)
                     <span><i class="bi bi-tag me-1"></i>{{ $product->brand }}</span>
                 @endif
             </div>
 
-            @if($relatedProducts->isNotEmpty())
-                <div class="sbc-pdp-popularity mb-3">
-                    <i class="bi bi-trophy"></i>
-                    Popular in {{ $product->category?->name ?? 'this category' }}
-                </div>
-            @endif
-
             <div class="sbc-pdp-price-block">
-                @if($priceRange['min'] !== $priceRange['max'])
-                    <div class="sbc-pdp-price">₹{{ number_format($priceRange['min'], 2) }} – ₹{{ number_format($priceRange['max'], 2) }}</div>
-                @else
-                    <div class="sbc-pdp-price">₹{{ number_format($priceRange['min'], 2) }}</div>
-                @endif
+                <div class="sbc-pdp-price">{{ $product->priceLabel() }}</div>
                 <div class="sbc-pdp-price-note">
-                    Wholesale price per unit · <span class="sbc-pdp-moq">MOQ: {{ $product->moq ?: 1 }} {{ Str::plural('piece', $product->moq ?: 1) }}</span>
+                    Wholesale price per unit · <span class="sbc-pdp-moq">MOQ: {{ $product->moqLabel() }}</span>
                 </div>
             </div>
 
@@ -245,7 +220,7 @@
             @endif
 
             @if($product->pricingTiers->isNotEmpty())
-                <div class="sbc-pdp-section-label">Volume Pricing</div>
+                <div class="sbc-pdp-section-label">Volume pricing</div>
                 <div class="table-responsive mb-3">
                     <table class="sbc-pdp-tier-table">
                         <thead>
@@ -260,9 +235,9 @@
                                     <td>
                                         {{ number_format($tier->min_quantity) }}
                                         @if($tier->max_quantity)
-                                            – {{ number_format($tier->max_quantity) }} pcs
+                                            – {{ number_format($tier->max_quantity) }} units
                                         @else
-                                            + pcs
+                                            and above
                                         @endif
                                     </td>
                                     <td class="text-end price-cell">₹{{ number_format((float) $tier->price, 2) }}</td>
@@ -281,27 +256,27 @@
                     <h4><i class="bi bi-truck me-2"></i>Shipping & Delivery</h4>
                     <div class="sbc-pdp-shipping-item">
                         <i class="bi bi-geo-alt"></i>
-                        <span>Ships from <strong>{{ $location }}</strong>. Delivery timelines and freight are negotiated with the manufacturer based on order volume.</span>
+                        <span>Ships from <strong>{{ $location }}</strong>. SBC arranges inspection and dispatch, and quotes the freight for your order.</span>
                     </div>
-                    @if($product->inventory?->lead_time_days)
+                    @if($leadTime !== null)
                         <div class="sbc-pdp-shipping-item">
                             <i class="bi bi-clock"></i>
-                            <span>Estimated lead time: <strong>{{ $product->inventory->lead_time_days }} business days</strong> after order confirmation.</span>
+                            <span>Estimated lead time: <strong>{{ $leadTime }} {{ Str::plural('day', $leadTime) }}</strong> after order confirmation.</span>
                         </div>
                     @endif
                 </div>
 
                 <div class="sbc-pdp-sidebar-card">
-                    <h4><i class="bi bi-shield-check me-2"></i>Seller Buyer Club Protection</h4>
+                    <h4><i class="bi bi-shield-check me-2"></i>Buy through SBC</h4>
                     <ul class="sbc-pdp-protection-list">
                         <li><i class="bi bi-check-circle-fill"></i> Document-verified manufacturer</li>
                         <li><i class="bi bi-check-circle-fill"></i> Admin-approved product listing</li>
                         <li><i class="bi bi-check-circle-fill"></i> Transparent MOQ-based pricing</li>
-                        <li><i class="bi bi-check-circle-fill"></i> Secure B2B inquiry channel</li>
+                        <li><i class="bi bi-check-circle-fill"></i> One SBC contact for the whole request</li>
                     </ul>
 
                     <button type="button" class="btn btn-sbc-accent sbc-pdp-cta-primary" data-bs-toggle="modal" data-bs-target="#inquiryModal">
-                        <i class="bi bi-send me-2"></i>Send Inquiry
+                        <i class="bi bi-send me-2"></i>Send Inquiry to SBC
                     </button>
                     <button type="button" class="btn btn-sbc-outline sbc-pdp-cta-secondary" data-bs-toggle="modal" data-bs-target="#sampleModal">
                         <i class="bi bi-box-seam me-2"></i>Order Sample
@@ -311,7 +286,7 @@
                     </a>
 
                     <p class="sbc-pdp-trust-note">
-                        <i class="bi bi-lock me-1"></i> Trade with verified suppliers on India's trusted B2B marketplace.
+                        <i class="bi bi-lock me-1"></i> The SBC team answers. Your contact details are not passed to the manufacturer.
                     </p>
                 </div>
 
@@ -343,30 +318,16 @@
                 @if($yearsInBusiness)
                     · <i class="bi bi-calendar3 me-1"></i>{{ $yearsInBusiness }}+ yrs in business
                 @endif
-                @if($manufacturer->business_type)
-                    · {{ $manufacturer->business_type }}
+                @if($manufacturer->businessTypeLabel())
+                    · {{ $manufacturer->businessTypeLabel() }}
                 @endif
             </div>
             <p class="sbc-card-meta mb-0">{{ Str::limit($manufacturer->business_description, 180) }}</p>
         </div>
         <div class="sbc-pdp-supplier-stats">
             <div class="sbc-pdp-supplier-stat">
-                <strong>4.8/5</strong>
-                <span>Trust Score</span>
-            </div>
-            <div class="sbc-pdp-supplier-stat">
                 <strong>{{ $manufacturer->products_count ?? 0 }}</strong>
                 <span>Products</span>
-            </div>
-            @if($product->inventory?->lead_time_days)
-                <div class="sbc-pdp-supplier-stat">
-                    <strong>≤{{ $product->inventory->lead_time_days }}d</strong>
-                    <span>Lead Time</span>
-                </div>
-            @endif
-            <div class="sbc-pdp-supplier-stat">
-                <strong>100%</strong>
-                <span>Verified</span>
             </div>
         </div>
         <a href="{{ route('manufacturers.show', $manufacturer) }}" class="btn btn-sbc-primary">View Supplier Profile</a>
@@ -393,13 +354,9 @@
             @if($product->attributeValues->isNotEmpty())
                 <dl class="sbc-pdp-specs-grid">
                     @foreach($product->attributeValues as $value)
-                        @php
-                            $decoded = json_decode($value->value, true);
-                            $display = is_array($decoded) ? implode(', ', $decoded) : $value->value;
-                        @endphp
                         <div class="sbc-pdp-spec-row">
                             <dt>{{ $value->attribute->name }}</dt>
-                            <dd>{{ $display }}</dd>
+                            <dd>{{ $value->displayValue() }}</dd>
                         </div>
                     @endforeach
                     <div class="sbc-pdp-spec-row">
@@ -427,7 +384,7 @@
                 <div class="col-md-6">
                     <h4 class="fw-bold fs-6 text-sbc-primary mb-3">Shipping Information</h4>
                     <ul class="text-muted" style="line-height:1.8">
-                        <li>Shipping terms (FOB, CIF, EXW) are negotiated directly with the manufacturer.</li>
+                        <li>SBC agrees shipping terms and freight with you before dispatch.</li>
                         <li>Bulk orders may qualify for consolidated freight and palletized dispatch.</li>
                         <li>Lead time starts after order confirmation and payment terms are agreed.</li>
                         @if($product->inventory?->manufacturing_time_days)
@@ -440,7 +397,8 @@
                     <ul class="text-muted" style="line-height:1.8">
                         <li>All manufacturers on SBC pass document verification (GST, PAN, business registration).</li>
                         <li>Product quality disputes are mediated through Seller Buyer Club support.</li>
-                        <li>Sample orders may be available — contact the manufacturer to request.</li>
+                        <li>Report a problem within {{ config('sbc.returns.report_window_hours') }} hours of delivery. See the <a href="{{ route('pages.return-exchange') }}">return policy</a>.</li>
+                        <li>Ask SBC for a sample with the “Order Sample” button.</li>
                     </ul>
                 </div>
             </div>

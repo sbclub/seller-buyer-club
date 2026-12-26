@@ -1,7 +1,7 @@
 @extends('marketplace.layouts.app')
 
 @section('title', $manufacturer->company_name)
-@section('meta_description', Str::limit($manufacturer->business_description, 160))
+@section('meta_description', Str::limit($manufacturer->business_description ?? $manufacturer->company_name.' on Seller Buyer Club.', 160))
 
 @push('styles')
     <link href="{{ asset('assets/marketplace/css/home.css') }}" rel="stylesheet">
@@ -43,8 +43,7 @@
 
 @section('content')
 @php
-    $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
-    $factoryAddress = $manufacturer->factoryAddress;
+    $location = $manufacturer->publicLocation();
     $logoUrl = $manufacturer->logoUrl();
     $coverUrl = $manufacturer->bannerUrl() ?: $manufacturer->defaultBannerUrl();
     $factoryImages = $manufacturer->factoryImageUrls();
@@ -69,8 +68,8 @@
                 <div class="flex-grow-1">
                     <span class="sbc-badge sbc-badge-verified mb-2"><i class="bi bi-patch-check"></i> Verified Manufacturer</span>
                     <h1 class="fw-bold mb-2" style="font-size:clamp(1.5rem,3vw,2.25rem)">{{ $manufacturer->company_name }}</h1>
-                    @if($manufacturer->business_type)
-                        <span class="badge bg-light text-dark">{{ $manufacturer->business_type }}</span>
+                    @if($manufacturer->businessTypeLabel())
+                        <span class="badge bg-light text-dark">{{ $manufacturer->businessTypeLabel() }}</span>
                     @endif
                 </div>
                 <div class="text-end">
@@ -97,35 +96,18 @@
     @endif
 
     <div class="sbc-info-block mb-4" data-aos="fade-up">
-        @if($address)
-            <div class="sbc-card-meta mb-3">
-                <i class="bi bi-geo-alt me-1"></i>
-                {{ collect([$address->address_line_1, $address->city, $address->state, $address->postal_code])->filter()->join(', ') }}
-            </div>
+        @if($location)
+            <div class="sbc-card-meta mb-3"><i class="bi bi-geo-alt me-1"></i>{{ $location }}</div>
         @endif
         <p class="mb-0">{{ $manufacturer->business_description ?: 'Verified manufacturer on Seller Buyer Club.' }}</p>
-        @if($manufacturer->socialLinks->isNotEmpty())
-            <div class="mt-3 pt-3 border-top">
-                @foreach($manufacturer->socialLinks as $link)
-                    <a href="{{ $link->url }}" target="_blank" rel="noopener" class="btn btn-sm btn-sbc-outline me-2">
-                        <i class="bi bi-link-45deg"></i> {{ ucfirst($link->platform) }}
-                    </a>
-                @endforeach
-            </div>
-        @endif
+        <hr>
+        <x-marketplace.sourcing-request title="Interested in this manufacturer?" text="SBC handles prices, samples and orders for every supplier on the platform." :context="['search' => $manufacturer->company_name]" />
     </div>
-
-    @if($factoryAddress)
-        <div class="sbc-info-block mb-4" data-aos="fade-up">
-            <h3 class="section-title fs-5"><i class="bi bi-factory me-2"></i>Factory Location</h3>
-            <p class="mb-0 text-muted">{{ collect([$factoryAddress->address_line_1, $factoryAddress->city, $factoryAddress->state, $factoryAddress->postal_code])->filter()->join(', ') }}</p>
-        </div>
-    @endif
 
     <h2 class="section-title mb-4" data-aos="fade-up">Products from {{ $manufacturer->company_name }}</h2>
 
     @if($products->isEmpty())
-        <p class="text-muted">No approved products listed yet.</p>
+        <p class="text-muted">No approved products are listed for this manufacturer yet.</p>
     @else
         <div class="row g-4">
             @foreach($products as $product)

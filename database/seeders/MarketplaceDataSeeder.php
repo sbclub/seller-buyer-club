@@ -7,7 +7,6 @@ use App\Enums\ManufacturerApprovalStatus;
 use App\Enums\ManufacturerDocumentType;
 use App\Enums\ProductStatus;
 use App\Enums\UserStatus;
-use App\Models\AttributeOption;
 use App\Models\Category;
 use App\Models\CategoryAttribute;
 use App\Models\Manufacturer;
@@ -48,64 +47,20 @@ class MarketplaceDataSeeder extends Seeder
 
     private function seedCategories(): void
     {
-        $attributeDefinitions = [
-            'cricket' => [
-                ['name' => 'Grade', 'slug' => 'grade', 'type' => AttributeInputType::Select, 'options' => ['English Willow', 'Kashmir Willow', 'Popular Willow']],
-                ['name' => 'Age Group', 'slug' => 'age-group', 'type' => AttributeInputType::Select, 'options' => ['Kids', 'Youth', 'Adult', 'All Ages']],
-                ['name' => 'Weight (kg)', 'slug' => 'weight-kg', 'type' => AttributeInputType::Number],
-            ],
-        ];
+        $this->call(CategoryAttributeSeeder::class);
 
-        $categories = Category::query()->orderBy('sort_order')->orderBy('name')->get();
+        $categories = Category::query()
+            ->with(['attributes.options', 'parent.attributes.options'])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
 
         foreach ($categories as $category) {
             $this->categories[$category->slug] = $category;
-            $this->attributes[$category->slug] = [];
-        }
-
-        foreach ($attributeDefinitions as $slug => $definitions) {
-            $category = $this->categories[$slug] ?? null;
-
-            if (! $category) {
-                continue;
-            }
-
-            foreach ($definitions as $index => $attributeDefinition) {
-                $attribute = CategoryAttribute::query()->firstOrNew([
-                    'category_id' => $category->id,
-                    'slug' => $attributeDefinition['slug'],
-                ]);
-
-                if (! $attribute->exists) {
-                    $attribute->id = $this->newUuid();
-                }
-
-                $attribute->fill([
-                    'name' => $attributeDefinition['name'],
-                    'input_type' => $attributeDefinition['type']->value,
-                    'is_required' => true,
-                    'is_filterable' => true,
-                    'is_variant' => false,
-                    'sort_order' => $index + 1,
-                    'is_active' => true,
-                ])->save();
-
-                $this->attributes[$slug][$attributeDefinition['slug']] = $attribute;
-
-                if (! empty($attributeDefinition['options'])) {
-                    $attribute->options()->delete();
-
-                    foreach ($attributeDefinition['options'] as $optionIndex => $optionLabel) {
-                        AttributeOption::query()->create([
-                            'id' => $this->newUuid(),
-                            'attribute_id' => $attribute->id,
-                            'label' => $optionLabel,
-                            'value' => Str::slug($optionLabel),
-                            'sort_order' => $optionIndex + 1,
-                        ]);
-                    }
-                }
-            }
+            $this->attributes[$category->slug] = collect($category->parent?->getRelation('attributes') ?? [])
+                ->merge($category->getRelation('attributes'))
+                ->keyBy('slug')
+                ->all();
         }
     }
 
@@ -121,15 +76,15 @@ class MarketplaceDataSeeder extends Seeder
                 'city' => 'Ludhiana',
                 'state' => 'Punjab',
                 'category' => 'bats',
-                'attribute_category' => 'cricket',
-                'logo' => 'feature-network.jpg',
-                'banner' => 'showcase-team.jpg',
+                'attribute_category' => 'bats',
+                'logo' => 'sports/catalog.svg',
+                'banner' => 'sports/workshop.svg',
                 'products' => [
-                    ['name' => 'Professional Cricket Bat', 'sku' => 'FIT-CB-001', 'price' => 1450, 'category' => 'bats', 'attribute_category' => 'cricket'],
-                    ['name' => 'Training Football Size 5', 'sku' => 'FIT-FB-002', 'price' => 380, 'category' => 'footballs', 'attribute_category' => 'football'],
-                    ['name' => 'Adjustable Dumbbell Set', 'sku' => 'FIT-DB-003', 'price' => 2200, 'category' => 'dumbbells', 'attribute_category' => 'gym'],
-                    ['name' => 'Yoga Mat Premium', 'sku' => 'FIT-YM-004', 'price' => 290, 'category' => 'mats', 'attribute_category' => 'yoga'],
-                    ['name' => 'Outdoor Camping Tent', 'sku' => 'FIT-CT-005', 'price' => 3500, 'category' => 'tents', 'attribute_category' => 'outdoor'],
+                    ['name' => 'Professional Cricket Bat', 'sku' => 'FIT-CB-001', 'price' => 1450, 'category' => 'bats', 'attribute_category' => 'bats'],
+                    ['name' => 'Training Football Size 5', 'sku' => 'FIT-FB-002', 'price' => 380, 'category' => 'footballs', 'attribute_category' => 'footballs'],
+                    ['name' => 'Adjustable Dumbbell Set', 'sku' => 'FIT-DB-003', 'price' => 2200, 'category' => 'dumbbells', 'attribute_category' => 'dumbbells'],
+                    ['name' => 'Yoga Mat Premium', 'sku' => 'FIT-YM-004', 'price' => 290, 'category' => 'mats', 'attribute_category' => 'mats'],
+                    ['name' => 'Outdoor Camping Tent', 'sku' => 'FIT-CT-005', 'price' => 3500, 'category' => 'tents', 'attribute_category' => 'tents'],
                 ],
             ],
         ];
@@ -160,8 +115,8 @@ class MarketplaceDataSeeder extends Seeder
 
         $user->syncRoles(['Manufacturer']);
 
-        $logoPath = $this->copyToStorage("assets/marketplace/images/{$data['logo']}", "manufacturers/logos/{$data['company_slug']}.jpg");
-        $bannerPath = $this->copyToStorage("assets/marketplace/images/{$data['banner']}", "manufacturers/documents/{$data['company_slug']}/factory-banner.jpg");
+        $logoPath = $this->copyToStorage("assets/marketplace/images/{$data['logo']}", "manufacturers/logos/{$data['company_slug']}.svg");
+        $bannerPath = $this->copyToStorage("assets/marketplace/images/{$data['banner']}", "manufacturers/documents/{$data['company_slug']}/factory-banner.svg");
 
         $manufacturer = Manufacturer::query()->firstOrNew(['company_slug' => $data['company_slug']]);
 
@@ -211,7 +166,7 @@ class MarketplaceDataSeeder extends Seeder
         $document = ManufacturerDocument::query()->firstOrNew([
             'manufacturer_id' => $manufacturer->id,
             'document_type' => ManufacturerDocumentType::FactoryImage->value,
-            'original_file_name' => 'factory-banner.jpg',
+            'original_file_name' => 'factory-banner.svg',
         ]);
 
         if (! $document->exists) {
@@ -220,7 +175,7 @@ class MarketplaceDataSeeder extends Seeder
 
         $document->fill([
                 'file_path' => $bannerPath,
-                'mime_type' => 'image/jpeg',
+                'mime_type' => 'image/svg+xml',
                 'file_size' => Storage::disk('public')->size($bannerPath),
                 'verification_status' => 'approved',
                 'verified_by' => $this->adminId,
@@ -252,10 +207,10 @@ class MarketplaceDataSeeder extends Seeder
             }
 
             $slug = Str::slug($productData['name']);
-            $imageFile = ['feature-catalog.jpg', 'feature-pricing.jpg', 'feature-network.jpg', 'feature-security.jpg', 'feature-support.jpg'][$productIndex % 5];
+            $imageFile = ['catalog.svg', 'pricing.svg', 'network.svg', 'security.svg', 'support.svg'][$productIndex % 5];
             $imagePath = $this->copyToStorage(
-                "assets/marketplace/images/{$imageFile}",
-                "products/{$manufacturer->id}/{$slug}.jpg",
+                "assets/marketplace/images/sports/{$imageFile}",
+                "products/{$manufacturer->id}/{$slug}.svg",
             );
 
             $product = Product::query()->firstOrNew(['sku' => $productData['sku']]);
@@ -323,7 +278,7 @@ class MarketplaceDataSeeder extends Seeder
             $value = match ($attribute->input_type) {
                 AttributeInputType::Select, AttributeInputType::Radio => $attribute->options()->orderBy('sort_order')->skip($productIndex % max(1, $attribute->options()->count()))->value('value')
                     ?? $attribute->options()->orderBy('sort_order')->value('value'),
-                AttributeInputType::Number => (string) (100 + ($productIndex * 25)),
+                AttributeInputType::Number => $slug === 'weight' ? '1.2' : (string) (10 + $productIndex),
                 AttributeInputType::Checkbox => 'yes',
                 AttributeInputType::Color => '#1e3a5f',
                 default => 'Standard',

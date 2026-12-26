@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Concerns;
 
+use App\Rules\PhoneNumber;
+use Illuminate\Validation\Rule;
+
 /**
  * Validation rules, messages and input normalisation shared by the admin
  * "Add / Edit Manufacturer" form and the public manufacturer registration form,
@@ -9,13 +12,20 @@ namespace App\Http\Requests\Concerns;
  */
 trait ManufacturerValidation
 {
-    /**
-     * 10–15 digits, optionally prefixed with "+". Spaces, dashes, dots and
-     * brackets are stripped before validation (see normalizeManufacturerInput).
-     */
-    protected function phoneRules(bool $required): array
+    protected function phoneRules(bool $required, string $label = 'phone number'): array
     {
-        return [$required ? 'required' : 'nullable', 'string', 'regex:/^\+?[0-9]{10,15}$/'];
+        return [$required ? 'required' : 'nullable', 'string', new PhoneNumber($label)];
+    }
+
+    /**
+     * A supplier either names a brand or states that the goods are unbranded.
+     */
+    protected function brandRules(bool $required): array
+    {
+        return [
+            Rule::requiredIf($required && ! $this->boolean('is_unbranded')),
+            'nullable', 'string', 'max:255',
+        ];
     }
 
     protected function logoRules(): array
@@ -29,7 +39,7 @@ trait ManufacturerValidation
 
         foreach (['phone', 'alternate_phone', 'whatsapp_number'] as $field) {
             if (is_string($this->input($field))) {
-                $values[$field] = preg_replace('/[\s\-().]/', '', $this->input($field));
+                $values[$field] = PhoneNumber::normalize($this->input($field));
             }
         }
 
@@ -42,6 +52,8 @@ trait ManufacturerValidation
         if (is_string($this->input('aadhar_number'))) {
             $values['aadhar_number'] = preg_replace('/[\s\-]/', '', $this->input('aadhar_number'));
         }
+
+        $values['is_unbranded'] = $this->boolean('is_unbranded');
 
         $this->merge($values);
     }
@@ -81,14 +93,13 @@ trait ManufacturerValidation
      */
     protected function manufacturerMessages(): array
     {
-        $phoneFormat = '10 to 15 digits, optionally starting with + (e.g. 9876543210 or +919876543210).';
         $logoType = 'must be an image file (JPG, PNG or WEBP).';
         $tooLargeForServer = 'could not be uploaded. Please choose a smaller file (max 2 MB).';
 
         return [
             'contact_person_name.required' => 'Please enter the contact person\'s name.',
             'company_name.required' => 'Please enter the company name.',
-            'brand_name.required' => 'Please enter the brand name.',
+            'brand_name.required' => 'Please enter the brand name, or tick "We sell unbranded goods".',
 
             'email.required' => 'Please enter the business email address.',
             'email.email' => 'Enter a valid email address, e.g. name@company.com.',
@@ -96,10 +107,7 @@ trait ManufacturerValidation
             'alternate_email.email' => 'Enter a valid alternate email address, e.g. name@company.com.',
 
             'phone.required' => 'Please enter the phone number.',
-            'phone.regex' => 'Enter a valid phone number: '.$phoneFormat,
             'phone.unique' => 'This phone number is already registered with another account.',
-            'alternate_phone.regex' => 'Enter a valid alternate number: '.$phoneFormat,
-            'whatsapp_number.regex' => 'Enter a valid WhatsApp number: '.$phoneFormat,
 
             'password.required' => 'Please enter a password.',
             'password.confirmed' => 'The password and confirm password fields do not match.',
@@ -199,6 +207,10 @@ trait ManufacturerValidation
             'registered_address.state' => 'registered address state',
             'registered_address.country' => 'registered address country',
             'registered_address.postal_code' => 'registered address postal code',
+            'operating_address.address_line_1' => 'operating address line 1',
+            'operating_address.city' => 'operating address city',
+            'operating_address.state' => 'operating address state',
+            'operating_address.postal_code' => 'operating address postal code',
             'factory_address.address_line_1' => 'factory address line 1',
             'factory_address.address_line_2' => 'factory address line 2',
             'factory_address.city' => 'factory city',

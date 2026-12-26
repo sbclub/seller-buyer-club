@@ -11,11 +11,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Concerns\BuildsCatalogue;
 use Tests\TestCase;
 
 class ManufacturerManagementTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsCatalogue, RefreshDatabase;
 
     private User $admin;
 
@@ -133,7 +134,7 @@ class ManufacturerManagementTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.manufacturers.create'))
             ->assertOk()
-            ->assertSee('Manufacturer Login Account')
+            ->assertSee('Contact & Login')
             ->assertSee('WhatsApp Number')
             ->assertSee('Aadhar Card Number')
             ->assertSee('Nature of Products');
@@ -186,7 +187,8 @@ class ManufacturerManagementTest extends TestCase
     public function test_admin_can_update_manufacturer_status_via_workflow_action(): void
     {
         $supplier = User::factory()->create();
-        $manufacturer = $this->createManufacturer($supplier, [
+        $manufacturer = $this->supplier([
+            'user_id' => $supplier->id,
             'approval_status' => ManufacturerApprovalStatus::Pending->value,
         ]);
 

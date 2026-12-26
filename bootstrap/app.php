@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
+
+        // Guest-only pages such as /login send signed-in people to their own dashboard.
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()->homeUrl());
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Long multi-step forms (manufacturer registration, admin forms with uploads)

@@ -33,8 +33,9 @@
         <div class="col-md-3">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <div class="text-muted small">Products</div>
-                    <div class="fs-5 fw-semibold">{{ $category->products_count }}</div>
+                    <div class="text-muted small">Products on the site</div>
+                    <div class="fs-5 fw-semibold">{{ $publicCounts[$category->id] ?? 0 }}</div>
+                    <div class="text-muted small">{{ $category->products_count }} saved directly in this category</div>
                 </div>
             </div>
         </div>
@@ -97,7 +98,8 @@
                                 <tr>
                                     <th>Name</th>
                                     <th>Slug</th>
-                                    <th>Products</th>
+                                    <th>On the site</th>
+                                    <th>All products</th>
                                     <th>Children</th>
                                     <th>Status</th>
                                     <th class="text-end">Action</th>
@@ -108,6 +110,7 @@
                                     <tr>
                                         <td>{{ $child->name }}</td>
                                         <td><code>{{ $child->slug }}</code></td>
+                                        <td>{{ $publicCounts[$child->id] ?? 0 }}</td>
                                         <td>{{ $child->products_count }}</td>
                                         <td>{{ $child->children_count }}</td>
                                         <td>{{ $child->is_active ? 'Active' : 'Inactive' }}</td>

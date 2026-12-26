@@ -29,6 +29,7 @@ class CategoryAttribute extends Model
             'is_required' => 'boolean',
             'is_filterable' => 'boolean',
             'is_variant' => 'boolean',
+            'applies_to_children' => 'boolean',
             'is_active' => 'boolean',
         ];
     }
@@ -59,6 +60,20 @@ class CategoryAttribute extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Text shown to buyers for a stored value: option labels instead of codes, with the unit.
+     */
+    public function displayValue(?string $stored): string
+    {
+        $decoded = json_decode((string) $stored, true);
+        $values = is_array($decoded) ? $decoded : [(string) $stored];
+        $labels = $this->options->pluck('label', 'value');
+
+        $text = collect($values)->map(fn ($value) => $labels[$value] ?? $value)->implode(', ');
+
+        return $this->unit ? "{$text} {$this->unit}" : $text;
     }
 
     public function requiresOptions(): bool

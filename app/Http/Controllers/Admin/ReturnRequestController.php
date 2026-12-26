@@ -7,9 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReturnRequestIndexRequest;
 use App\Http\Requests\Admin\ReturnRequestUpdateStatusRequest;
 use App\Models\ReturnRequest;
+use App\Models\ReturnRequestAttachment;
 use App\Services\Admin\ReturnRequestAdminService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReturnRequestController extends Controller
 {
@@ -31,8 +34,22 @@ class ReturnRequestController extends Controller
         $this->authorize('view', $returnRequest);
 
         return view('admin.return-requests.show', [
-            'returnRequest' => $returnRequest,
+            'returnRequest' => $returnRequest->load(['assignee', 'attachments']),
             'statuses' => ReturnRequestStatus::cases(),
+        ]);
+    }
+
+    public function evidence(ReturnRequest $returnRequest, ReturnRequestAttachment $attachment): StreamedResponse
+    {
+        $this->authorize('view', $returnRequest);
+        abort_unless($attachment->return_request_id === $returnRequest->id, 404);
+
+        $disk = Storage::disk(ReturnRequestAttachment::DISK);
+        abort_unless($disk->exists($attachment->file_path), 404);
+
+        return $disk->response($attachment->file_path, $attachment->original_file_name, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

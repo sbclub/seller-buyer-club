@@ -23,7 +23,7 @@ class ManufacturerUpdateStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'approval_status' => ['required', Rule::enum(ManufacturerApprovalStatus::class)],
+            'approval_status' => ['required', Rule::enum(ManufacturerApprovalStatus::class)->except([ManufacturerApprovalStatus::Draft])],
             'remarks' => ['nullable', 'string', 'max:1000', 'required_if:approval_status,rejected'],
         ];
     }

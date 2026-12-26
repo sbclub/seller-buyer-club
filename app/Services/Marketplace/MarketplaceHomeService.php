@@ -2,12 +2,9 @@
 
 namespace App\Services\Marketplace;
 
-use App\Enums\ManufacturerApprovalStatus;
-use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Manufacturer;
 use App\Models\Product;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 class MarketplaceHomeService
@@ -18,7 +15,8 @@ class MarketplaceHomeService
   public function featuredManufacturers(int $limit = 4, int $productsPerManufacturer = 3): Collection
   {
       return Manufacturer::query()
-          ->where('approval_status', ManufacturerApprovalStatus::Approved)
+          ->approved()
+          ->whereHas('products', fn ($query) => $query->approved())
           ->with([
               'addresses',
               'documents',
@@ -40,24 +38,32 @@ class MarketplaceHomeService
   public function latestProducts(int $limit = 10): Collection
   {
       return Product::query()
-          ->approved()
-          ->with(['manufacturer', 'category', 'pricingTiers', 'images'])
+          ->publiclyVisible()
+          ->with(['manufacturer', 'category', 'inventory', 'pricingTiers', 'images'])
           ->latest()
           ->limit($limit)
           ->get();
   }
 
   /**
+   * Sports with the most products guests can see. A sport's own sub-categories count towards it.
+   *
    * @return Collection<int, Category>
    */
   public function popularCategories(int $limit = 8): Collection
   {
+      $counts = Category::publicProductCounts();
+
       return Category::query()
           ->active()
-          ->withCount(['products' => fn ($query) => $query->approved()])
-          ->orderByDesc('products_count')
-          ->limit($limit)
-          ->get();
+          ->roots()
+          ->orderBy('sort_order')
+          ->orderBy('name')
+          ->get()
+          ->each(fn (Category $category) => $category->setAttribute('public_products_count', $counts[$category->id] ?? 0))
+          ->sortByDesc('public_products_count')
+          ->take($limit)
+          ->values();
   }
 
   /**
@@ -66,11 +72,14 @@ class MarketplaceHomeService
   public function platformStats(): array
   {
       return [
-          'manufacturers' => Manufacturer::query()
-              ->where('approval_status', ManufacturerApprovalStatus::Approved)
+          'manufacturers' => Manufacturer::query()->approved()->count(),
+          'products' => Product::query()->publiclyVisible()->count(),
+          'categories' => Category::query()
+              ->active()
+              ->roots()
+              ->pluck('id')
+              ->intersect(array_keys(array_filter(Category::publicProductCounts())))
               ->count(),
-          'products' => Product::query()->approved()->count(),
-          'categories' => Category::query()->active()->count(),
       ];
   }
 }

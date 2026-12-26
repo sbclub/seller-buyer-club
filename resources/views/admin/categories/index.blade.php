@@ -65,7 +65,8 @@
                         <th>Slug</th>
                         <th>Parent</th>
                         <th>Children</th>
-                        <th>Products</th>
+                        <th title="Approved products guests can open, subcategories included">On the site</th>
+                        <th title="Every product saved in this category, whatever its status">All products</th>
                         <th>Order</th>
                         <th>Created</th>
                         <th>Status</th>
@@ -79,6 +80,7 @@
                             <td><code>{{ $category->slug }}</code></td>
                             <td>{{ $category->parent?->name ?: 'Top level' }}</td>
                             <td>{{ $category->children_count }}</td>
+                            <td>{{ $publicCounts[$category->id] ?? 0 }}</td>
                             <td>{{ $category->products_count }}</td>
                             <td>{{ $category->sort_order }}</td>
                             <td>{{ $category->created_at->format('M d, Y') }}</td>
@@ -104,7 +106,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-5 text-muted">No categories found.</td>
+                            <td colspan="10" class="text-center py-5 text-muted">No categories found.</td>
                         </tr>
                     @endforelse
                 </tbody>

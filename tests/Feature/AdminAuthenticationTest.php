@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\PermissionCatalog;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -26,8 +27,8 @@ class AdminAuthenticationTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('users', 6);
-        $this->assertDatabaseCount('roles', 2);
-        $this->assertDatabaseCount('permissions', 37);
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('roles', 3);
+        $this->assertDatabaseCount('permissions', count(PermissionCatalog::ALL));
     }
 }

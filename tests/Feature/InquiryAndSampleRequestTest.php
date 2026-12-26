@@ -33,7 +33,7 @@ class InquiryAndSampleRequestTest extends TestCase
         ]);
 
         $response->assertRedirect(route('products.show', $product));
-        $response->assertSessionHas('status');
+        $response->assertSessionHas('submission');
 
         $this->assertDatabaseHas('product_inquiries', [
             'product_id' => $product->id,
@@ -63,7 +63,7 @@ class InquiryAndSampleRequestTest extends TestCase
         ]);
 
         $response->assertRedirect(route('products.show', $product));
-        $response->assertSessionHas('status');
+        $response->assertSessionHas('submission');
 
         $this->assertDatabaseHas('sample_requests', [
             'product_id' => $product->id,

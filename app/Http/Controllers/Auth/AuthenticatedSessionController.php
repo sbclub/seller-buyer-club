@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\ManufacturerApprovalStatus;
 use App\Http\Controllers\Controller;
+use App\Support\AdminArea;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,21 +27,17 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
-        if ($user->can('dashboard.view')) {
-            return redirect()->intended(route('admin.dashboard'));
+        if ($user->manufacturer && ! $user->manufacturer->isApproved()) {
+            return redirect($user->homeUrl());
         }
 
-        if ($user->manufacturer) {
-            $status = $user->manufacturer->approval_status;
-
-            if ($status !== ManufacturerApprovalStatus::Approved) {
-                return redirect()->route('manufacturer.pending');
-            }
-
-            return redirect()->intended(route('home'));
+        // An admin address opened before signing in is only useful to staff.
+        $intended = (string) $request->session()->get('url.intended');
+        if (AdminArea::homeFor($user) === null && str_starts_with($intended, url('/admin'))) {
+            $request->session()->forget('url.intended');
         }
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended($user->homeUrl());
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -20,6 +20,7 @@ class ContactMessageIndexRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::enum(ContactMessageStatus::class)],
             'inquiry_type' => ['nullable', 'string', Rule::in(array_keys(ContactMessage::inquiryTypeOptions()))],
+            'owner' => ['nullable', 'in:none,me'],
             'sort_by' => ['nullable', 'string'],
             'sort_dir' => ['nullable', 'in:asc,desc'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],

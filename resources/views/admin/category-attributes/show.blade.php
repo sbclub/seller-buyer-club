@@ -56,6 +56,10 @@
                     <dd class="col-sm-9"><code>{{ $categoryAttribute->slug }}</code></dd>
                     <dt class="col-sm-3">Sort Order</dt>
                     <dd class="col-sm-9">{{ $categoryAttribute->sort_order }}</dd>
+                    <dt class="col-sm-3">Unit</dt>
+                    <dd class="col-sm-9">{{ $categoryAttribute->unit ?: 'None' }}</dd>
+                    <dt class="col-sm-3">Used by subcategories</dt>
+                    <dd class="col-sm-9">{{ $categoryAttribute->applies_to_children ? 'Yes' : 'No' }}</dd>
                     <dt class="col-sm-3">Required</dt>
                     <dd class="col-sm-9">{{ $categoryAttribute->is_required ? 'Yes' : 'No' }}</dd>
                     <dt class="col-sm-3">Filterable</dt>

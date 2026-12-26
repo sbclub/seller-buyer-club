@@ -9,11 +9,19 @@
     $initialAttributes = $categoryAttributes->map(fn ($attribute) => [
         'id' => $attribute->id,
         'name' => $attribute->name,
+        'slug' => $attribute->slug,
+        'unit' => $attribute->unit,
         'input_type' => $attribute->input_type->value,
         'is_required' => $attribute->is_required,
         'options' => $attribute->options->map(fn ($option) => ['label' => $option->label, 'value' => $option->value])->values()->all(),
     ])->values()->all();
-    $initialTiers = old('pricing_tiers', $product->pricingTiers->map->only(['min_quantity', 'max_quantity', 'price'])->values()->all());
+    $initialTiers = array_values((array) (session()->hasOldInput() ? old('pricing_tiers', []) : $product->pricingTiers->map->only(['min_quantity', 'max_quantity', 'price'])->all()));
+    $tierErrors = collect($errors->getMessages())
+        ->filter(fn ($messages, $key) => str_starts_with($key, 'pricing_tiers.'))
+        ->map(fn ($messages) => $messages[0])
+        ->all();
+    $stockQuantity = old('inventory.stock_quantity', $product->inventory?->stock_quantity);
+    $stockStatus = old('inventory.stock_status', $product->stockStatus()->value);
     $initialVideos = old('videos', $product->videos->map(fn ($video) => ['id' => $video->id, 'title' => $video->title, 'video_url' => str_starts_with($video->video_url, 'http') ? $video->video_url : ''])->values()->all());
     if (empty($initialVideos)) {
         $initialVideos = [['title' => '', 'video_url' => '']];
@@ -30,8 +38,27 @@
         subcategoryId: @js($subcategoryId),
         subcategories: [],
         attributes: {{ Js::from($initialAttributes) }},
-        tiers: {{ Js::from($initialTiers ?: [['min_quantity' => '', 'max_quantity' => '', 'price' => '']]) }},
+        values: {{ Js::from((object) $valueMap->all()) }},
+        concepts: {{ Js::from($attributeConcepts) }},
+        tiers: {{ Js::from($initialTiers) }},
+        tierErrors: {{ Js::from((object) $tierErrors) }},
         videos: {{ Js::from($initialVideos) }},
+        describedByCategory(column) {
+            return this.attributes.some((attribute) => (this.concepts[attribute.slug] || []).includes(column));
+        },
+        isChosen(id, option) {
+            return [].concat(this.values[id] ?? []).map(String).includes(String(option));
+        },
+        addTier() {
+            const last = this.tiers[this.tiers.length - 1];
+            const next = last && last.max_quantity ? Number(last.max_quantity) + 1 : '';
+            this.tierErrors = {};
+            this.tiers.push({ min_quantity: next, max_quantity: '', price: '' });
+        },
+        removeTier(index) {
+            this.tierErrors = {};
+            this.tiers.splice(index, 1);
+        },
         attributeCategoryId() {
             return this.subcategoryId || this.parentCategoryId;
         },
@@ -78,18 +105,18 @@
         <div class="tab-pane fade show active" id="basic" role="tabpanel">
             <x-admin.form-card title="Product Information">
                 <div class="row g-3">
-                    <div class="col-md-6"><x-admin.input name="name" label="Product Name" :value="$product->name" /></div>
+                    <div class="col-md-6"><x-admin.input name="name" label="Product Name" :value="$product->name" required="true" /></div>
                     <div class="col-md-6"><x-admin.input name="sku" label="SKU ID" :value="$product->sku" /></div>
                     <div class="col-md-6">
-                        <x-admin.select name="manufacturer_id" label="Manufacturer" :selected="$product->manufacturer_id">
+                        <x-admin.select name="manufacturer_id" label="Supplier" :selected="$product->manufacturer_id" required="true" placeholder="Select supplier" help="A private draft may use a supplier that is still being verified. Publishing needs an approved one.">
                             @foreach($manufacturers as $manufacturer)
-                                <option value="{{ $manufacturer->id }}" @selected(old('manufacturer_id', $product->manufacturer_id) === $manufacturer->id)>{{ $manufacturer->company_name }}</option>
+                                <option value="{{ $manufacturer->id }}" @selected(old('manufacturer_id', $product->manufacturer_id) === $manufacturer->id)>{{ $manufacturer->company_name }}@unless($manufacturer->isApproved()) ({{ $manufacturer->approval_status->label() }})@endunless</option>
                             @endforeach
                         </x-admin.select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-medium text-dark">Category</label>
-                        <select name="parent_category_id" class="form-select" x-model="parentCategoryId" @change="onCategoryChange()">
+                        <label class="form-label fw-medium text-dark" for="parent_category_id">Category</label>
+                        <select id="parent_category_id" name="parent_category_id" class="form-select" x-model="parentCategoryId" @change="onCategoryChange()">
                             <option value="">Select category</option>
                             @foreach($parentCategories as $category)
                                 <option value="{{ $category->id }}" @selected(old('parent_category_id', $parentCategoryId) === $category->id)>{{ $category->name }}</option>
@@ -97,8 +124,8 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-medium text-dark">Subcategory</label>
-                        <select name="subcategory_id" class="form-select" x-model="subcategoryId" @change="loadAttributes()">
+                        <label class="form-label fw-medium text-dark" for="subcategory_id">Subcategory</label>
+                        <select id="subcategory_id" name="subcategory_id" class="form-select" x-model="subcategoryId" @change="loadAttributes()">
                             <option value="">Select subcategory</option>
                             <template x-for="subcategory in subcategories" :key="subcategory.id">
                                 <option :value="subcategory.id" x-text="subcategory.name" :selected="subcategory.id === subcategoryId"></option>
@@ -107,8 +134,8 @@
                         <div class="form-text" x-show="parentCategoryId && subcategories.length === 0">No subcategories available for this category.</div>
                     </div>
                     <div class="col-md-6"><x-admin.input name="brand" label="Brand" :value="$product->brand" /></div>
-                    <div class="col-md-4"><x-admin.input name="base_price" label="Base Price (₹)" type="number" step="0.01" :value="$product->base_price" /></div>
-                    <div class="col-md-4"><x-admin.input name="moq" label="MOQ" type="number" :value="$product->moq ?? 1" /></div>
+                    <div class="col-md-4"><x-admin.input name="base_price" label="Base Price per unit (₹)" type="number" step="0.01" min="0.01" :value="$product->base_price" help="Leave empty until the supplier confirms it." /></div>
+                    <div class="col-md-4"><x-admin.input name="moq" label="Minimum order quantity (MOQ)" type="number" min="1" :value="$product->moq" help="Leave empty until the supplier confirms it." /></div>
                     <div class="col-12"><x-admin.textarea name="short_description" label="Short Description" :value="$product->short_description" rows="2" /></div>
                     <div class="col-12"><x-admin.textarea name="description" label="Description" :value="$product->description" rows="6" /></div>
                 </div>
@@ -194,17 +221,17 @@
         </div>
 
         <div class="tab-pane fade" id="attributes" role="tabpanel">
-            <x-admin.form-card title="Dynamic Category Attributes" description="Additional attributes load automatically when you select a category.">
-                <div class="row g-3 mb-4">
-                    <div class="col-md-4">
-                        <x-admin.input name="grade" label="Grade" :value="$product->grade" />
+            <x-admin.form-card title="Specifications" description="Fields follow the category and subcategory. Those marked * are needed before the product is published.">
+                <div class="row g-3 mb-2">
+                    <div class="col-md-4" x-show="!describedByCategory('grade')">
+                        <x-admin.input name="grade" label="Grade" :value="$product->grade" x-bind:disabled="describedByCategory('grade')" />
                     </div>
-                    <div class="col-md-4">
-                        <x-admin.input name="item_weight" label="Item Weight" type="number" step="0.01" :value="$product->item_weight" />
+                    <div class="col-md-4" x-show="!describedByCategory('item_weight')">
+                        <x-admin.input name="item_weight" label="Item Weight" type="number" step="0.01" min="0" :value="$product->item_weight" x-bind:disabled="describedByCategory('item_weight')" />
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-medium text-dark">Unit</label>
-                        <select name="weight_unit" class="form-select">
+                    <div class="col-md-4" x-show="!describedByCategory('item_weight')">
+                        <label class="form-label fw-medium text-dark" for="weight_unit">Weight Unit</label>
+                        <select id="weight_unit" name="weight_unit" class="form-select" :disabled="describedByCategory('item_weight')">
                             <option value="">Select unit</option>
                             @foreach(['kg' => 'kg', 'lbs' => 'lbs', 'grams' => 'grams'] as $value => $label)
                                 <option value="{{ $value }}" @selected(old('weight_unit', $product->weight_unit) === $value)>{{ $label }}</option>
@@ -218,33 +245,28 @@
                 </template>
                 <template x-for="attribute in attributes" :key="attribute.id">
                     <div class="mb-3">
-                        <label class="form-label fw-medium" x-text="attribute.name"></label>
-                        <template x-if="['text','number','color'].includes(attribute.input_type)">
-                            <input class="form-control" :type="attribute.input_type === 'number' ? 'number' : (attribute.input_type === 'color' ? 'color' : 'text')" :name="`attribute_values[${attribute.id}]`">
+                        <label class="form-label fw-medium" :for="`attribute-${attribute.id}`">
+                            <span x-text="attribute.name"></span><span x-text="attribute.unit ? ` (${attribute.unit})` : ''"></span><span class="text-danger" x-show="attribute.is_required"> *</span>
+                        </label>
+                        <template x-if="['text','number','color'].includes(attribute.input_type) && !attribute.options.length">
+                            <input class="form-control" :id="`attribute-${attribute.id}`" :type="attribute.input_type" :step="attribute.input_type === 'number' ? 'any' : null" :min="attribute.input_type === 'number' ? 0 : null" :name="`attribute_values[${attribute.id}]`" :value="values[attribute.id] ?? ''" @input="values[attribute.id] = $event.target.value">
                         </template>
                         <template x-if="attribute.input_type === 'textarea'">
-                            <textarea class="form-control" rows="3" :name="`attribute_values[${attribute.id}]`"></textarea>
+                            <textarea class="form-control" rows="3" :id="`attribute-${attribute.id}`" :name="`attribute_values[${attribute.id}]`" x-text="values[attribute.id] ?? ''" @input="values[attribute.id] = $event.target.value"></textarea>
                         </template>
-                        <template x-if="['select','radio'].includes(attribute.input_type)">
-                            <select class="form-select" :name="`attribute_values[${attribute.id}]`">
-                                <option value="">Select</option>
+                        <template x-if="['select','radio','color'].includes(attribute.input_type) && attribute.options.length">
+                            <select class="form-select" :id="`attribute-${attribute.id}`" :name="`attribute_values[${attribute.id}]`" @change="values[attribute.id] = $event.target.value">
+                                <option value="">Not confirmed yet</option>
                                 <template x-for="option in attribute.options" :key="option.value">
-                                    <option :value="option.value" x-text="option.label"></option>
+                                    <option :value="option.value" x-text="option.label" :selected="isChosen(attribute.id, option.value)"></option>
                                 </template>
                             </select>
                         </template>
-                        <template x-if="attribute.input_type === 'multi_select'">
-                            <select class="form-select" multiple :name="`attribute_values[${attribute.id}][]`">
-                                <template x-for="option in attribute.options" :key="option.value">
-                                    <option :value="option.value" x-text="option.label"></option>
-                                </template>
-                            </select>
-                        </template>
-                        <template x-if="attribute.input_type === 'checkbox'">
-                            <div class="d-flex flex-wrap gap-3">
+                        <template x-if="['multi_select','checkbox'].includes(attribute.input_type)">
+                            <div class="d-flex flex-wrap gap-3" role="group" :aria-label="attribute.name">
                                 <template x-for="option in attribute.options" :key="option.value">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" :name="`attribute_values[${attribute.id}][]`" :value="option.value" :id="`attr-${attribute.id}-${option.value}`">
+                                        <input class="form-check-input" type="checkbox" :name="`attribute_values[${attribute.id}][]`" :value="option.value" :id="`attr-${attribute.id}-${option.value}`" :checked="isChosen(attribute.id, option.value)">
                                         <label class="form-check-label" :for="`attr-${attribute.id}-${option.value}`" x-text="option.label"></label>
                                     </div>
                                 </template>
@@ -256,44 +278,53 @@
         </div>
 
         <div class="tab-pane fade" id="pricing" role="tabpanel">
-            <x-admin.form-card title="MOQ Vise Pricing">
-                <div class="d-flex justify-content-between mb-3">
-                    <p class="text-muted small mb-0">Example: 1–9 → ₹1000, 10–20 → ₹800, 21–50 → ₹700, 51+ → ₹600</p>
-                    <button type="button" class="btn btn-sm btn-outline-primary" @click="tiers.push({min_quantity:'',max_quantity:'',price:''})">Add Tier</button>
-                </div>
+            <x-admin.form-card title="Volume pricing" description="Optional. A lower unit price for larger orders. Quantities must follow on without gaps; leave the last maximum empty for “and above”.">
+                {{-- Sent even when every row was removed, so the saved rows are cleared as well. --}}
+                <input type="hidden" name="pricing_tiers" value="">
                 <template x-for="(tier, index) in tiers" :key="index">
-                    <div class="row g-2 mb-2 align-items-center">
-                        <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][min_quantity]`" x-model="tier.min_quantity" placeholder="Min qty"></div>
-                        <div class="col"><input class="form-control" type="number" min="1" :name="`pricing_tiers[${index}][max_quantity]`" x-model="tier.max_quantity" placeholder="Max qty (blank = unlimited)"></div>
-                        <div class="col"><input class="form-control" type="number" min="0" step="0.01" :name="`pricing_tiers[${index}][price]`" x-model="tier.price" placeholder="Unit price ₹"></div>
-                        <div class="col-auto"><button type="button" class="btn btn-outline-danger" @click="tiers.splice(index,1)" x-show="tiers.length > 1"><i class="bi bi-trash"></i></button></div>
-                    </div>
+                    <fieldset class="row g-2 mb-3 align-items-end">
+                        <legend class="visually-hidden" x-text="`Volume price row ${index + 1}`"></legend>
+                        <template x-for="[field, label, placeholder] in [['min_quantity', 'Minimum quantity', ''], ['max_quantity', 'Maximum quantity', 'and above'], ['price', 'Unit price (₹)', '']]" :key="field">
+                            <div class="col-12 col-sm" data-field-group>
+                                <label class="form-label small fw-medium mb-1" :for="`tier-${index}-${field}`" x-text="label"></label>
+                                <input class="form-control" type="number" :id="`tier-${index}-${field}`" :name="`pricing_tiers[${index}][${field}]`" x-model="tier[field]" :min="field === 'price' ? 0.01 : 1" :step="field === 'price' ? 0.01 : 1" :placeholder="placeholder" :class="{ 'is-invalid': tierErrors[`pricing_tiers.${index}.${field}`] }">
+                                <template x-if="tierErrors[`pricing_tiers.${index}.${field}`]">
+                                    <div class="invalid-feedback d-block" x-text="tierErrors[`pricing_tiers.${index}.${field}`]"></div>
+                                </template>
+                            </div>
+                        </template>
+                        <div class="col-auto"><button type="button" class="btn btn-outline-danger" :aria-label="`Remove row ${index + 1}`" @click="removeTier(index)"><i class="bi bi-trash"></i></button></div>
+                    </fieldset>
                 </template>
+                <p class="text-muted" x-show="tiers.length === 0">No volume prices. The base price applies to every quantity.</p>
+                <button type="button" class="btn btn-sm btn-outline-primary" @click="addTier()">Add row</button>
             </x-admin.form-card>
         </div>
 
         <div class="tab-pane fade" id="inventory" role="tabpanel">
             <x-admin.form-card title="Inventory">
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label">Stock Quantity</label>
-                        <input class="form-control" type="number" min="0" name="inventory[stock_quantity]" value="{{ old('inventory.stock_quantity', $product->inventory?->stock_quantity ?? 0) }}">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Stock Status</label>
-                        <select class="form-select" name="inventory[stock_status]">
-                            @foreach(['in_stock' => 'In Stock', 'out_of_stock' => 'Out of Stock', 'pre_order' => 'Pre Order'] as $value => $label)
-                                <option value="{{ $value }}" @selected(old('inventory.stock_status', $product->inventory?->stock_status ?? 'in_stock') === $value)>{{ $label }}</option>
+                <div class="row g-3" x-data="{ stock: @js($stockStatus) }">
+                    <div class="col-md-6 col-xl-3">
+                        <label class="form-label" for="stock_status">Stock Status</label>
+                        <select class="form-select" id="stock_status" name="inventory[stock_status]" x-model="stock">
+                            @foreach(\App\Enums\StockStatus::cases() as $option)
+                                <option value="{{ $option->value }}">{{ $option->label() }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Lead Time (days)</label>
-                        <input class="form-control" type="number" min="0" name="inventory[lead_time_days]" value="{{ old('inventory.lead_time_days', $product->inventory?->lead_time_days) }}">
+                    <div class="col-md-6 col-xl-3">
+                        <label class="form-label" for="stock_quantity">Units in Stock</label>
+                        <input @class(['form-control', 'is-invalid' => $errors->has('inventory.stock_quantity')]) type="number" min="0" step="1" id="stock_quantity" name="inventory[stock_quantity]" value="{{ $stockQuantity }}" :required="stock === 'in_stock'">
+                        @error('inventory.stock_quantity')<div class="invalid-feedback">{{ $message }}</div>@else<div class="form-text">Empty means not confirmed. “In Stock” needs at least 1.</div>@enderror
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Manufacturing Time (days)</label>
-                        <input class="form-control" type="number" min="0" name="inventory[manufacturing_time_days]" value="{{ old('inventory.manufacturing_time_days', $product->inventory?->manufacturing_time_days) }}">
+                    <div class="col-md-6 col-xl-3">
+                        <label class="form-label" for="lead_time_days">Lead Time (days)</label>
+                        <input @class(['form-control', 'is-invalid' => $errors->has('inventory.lead_time_days')]) type="number" min="0" step="1" id="lead_time_days" name="inventory[lead_time_days]" value="{{ old('inventory.lead_time_days', $product->inventory?->lead_time_days) }}" :required="stock === 'pre_order'">
+                        @error('inventory.lead_time_days')<div class="invalid-feedback">{{ $message }}</div>@else<div class="form-text" x-show="stock === 'pre_order'">Needed for a pre-order.</div>@enderror
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <label class="form-label" for="manufacturing_time_days">Manufacturing Time (days)</label>
+                        <input class="form-control" type="number" min="0" step="1" id="manufacturing_time_days" name="inventory[manufacturing_time_days]" value="{{ old('inventory.manufacturing_time_days', $product->inventory?->manufacturing_time_days) }}">
                     </div>
                 </div>
             </x-admin.form-card>
@@ -305,7 +336,7 @@
                     <div class="col-md-6"><x-admin.input name="target_audience" label="Target Audience" :value="$product->target_audience" /></div>
                     <div class="col-md-6"><x-admin.input name="skill_level" label="Skill Level" :value="$product->skill_level" /></div>
                     <div class="col-md-6"><x-admin.input name="sport_category" label="Sport/Category" :value="$product->sport_category" /></div>
-                    <div class="col-md-6"><x-admin.input name="age_group" label="Age Group" :value="$product->age_group" /></div>
+                    <div class="col-md-6" x-show="!describedByCategory('age_group')"><x-admin.input name="age_group" label="Age Group" :value="$product->age_group" x-bind:disabled="describedByCategory('age_group')" /></div>
                     <div class="col-12">
                         <x-admin.input name="product_tags" label="Product Tags" :value="$productTags" help="Separate tags with commas." />
                     </div>
@@ -324,26 +355,3 @@
         </div>
     </x-admin.tab-navigation>
 </div>
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const valueMap = @json($valueMap);
-    document.querySelectorAll('[name^="attribute_values"]').forEach((field) => {
-        const match = field.name.match(/attribute_values\[([^\]]+)\]/);
-        if (!match) return;
-        const attributeId = match[1].replace('[]', '');
-        const saved = valueMap[attributeId];
-        if (saved === undefined) return;
-        if (field.type === 'checkbox') {
-            const values = Array.isArray(saved) ? saved : [saved];
-            field.checked = values.includes(field.value);
-        } else if (field.multiple && Array.isArray(saved)) {
-            [...field.options].forEach((option) => { option.selected = saved.includes(option.value); });
-        } else {
-            field.value = saved;
-        }
-    });
-});
-</script>
-@endpush

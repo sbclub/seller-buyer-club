@@ -3,8 +3,10 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\AdminArea;
 use App\Traits\HasUuid;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -52,6 +54,33 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Accounts a buyer profile may be linked to. Staff and supplier accounts are left out,
+     * because linking one would give a buyer record privileged access.
+     */
+    public function scopeEligibleBuyers(Builder $query): Builder
+    {
+        return $query
+            ->whereDoesntHave('buyer')
+            ->whereDoesntHave('manufacturer')
+            ->whereDoesntHave('permissions')
+            ->whereDoesntHave('roles', fn (Builder $role) => $role->where('name', '!=', 'Buyer'));
+    }
+
+    /**
+     * Where this person belongs after signing in, or when opening a guest-only page.
+     */
+    public function homeUrl(): string
+    {
+        if ($adminHome = AdminArea::homeFor($this)) {
+            return $adminHome;
+        }
+
+        return $this->manufacturer && ! $this->manufacturer->isApproved()
+            ? route('manufacturer.pending')
+            : route('account');
     }
 
     public function manufacturer(): HasOne

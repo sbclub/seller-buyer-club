@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 
 class ManufacturerService
@@ -37,6 +38,7 @@ class ManufacturerService
       if ($search = trim((string) ($filters['search'] ?? ''))) {
           $query->where(function ($builder) use ($search) {
               $builder->where('company_name', 'like', "%{$search}%")
+                  ->orWhere('brand_name', 'like', "%{$search}%")
                   ->orWhere('contact_person_name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
@@ -51,6 +53,14 @@ class ManufacturerService
 
       if ($status = $filters['approval_status'] ?? null) {
           $query->where('approval_status', $status);
+      }
+
+      if (($filters['queue'] ?? null) === 'review') {
+          $query->awaitingReview();
+      }
+
+      if ($batchId = $filters['import_batch_id'] ?? null) {
+          $query->where('import_batch_id', $batchId);
       }
 
       if ($createdFrom = $filters['created_from'] ?? null) {
@@ -77,6 +87,11 @@ class ManufacturerService
   public function create(array $data): Manufacturer
   {
       return DB::transaction(function () use ($data) {
+          // A draft is private intake: no login is created until an invitation is requested.
+          if (($data['approval_status'] ?? null) === ManufacturerApprovalStatus::Draft->value) {
+              return $this->persist(new Manufacturer, $data);
+          }
+
           $createdAccount = false;
 
           if (blank($data['user_id'] ?? null)) {
@@ -111,12 +126,86 @@ class ManufacturerService
   public function update(Manufacturer $manufacturer, array $data): Manufacturer
   {
       return DB::transaction(function () use ($manufacturer, $data) {
-          if ($data['manage_user_account'] ?? false) {
+          if (($data['manage_user_account'] ?? false) && $manufacturer->user) {
               $this->syncUserAccount($manufacturer->user, $data);
           }
 
           return $this->persist($manufacturer, $data);
       });
+  }
+
+  /**
+   * Verification details still missing, keyed by form field. A supplier needs all of them
+   * before leaving the private draft stage and before being approved.
+   *
+   * @return array<string, string>
+   */
+  public function missingVerificationFields(Manufacturer $manufacturer): array
+  {
+      $required = [
+          'contact_person_name' => 'contact person',
+          'phone' => 'phone number',
+          'email' => 'business email',
+          'business_type' => 'business type',
+          'gst_number' => 'GST number',
+          'pan_number' => 'PAN number',
+          'aadhar_number' => 'Aadhar card number',
+          'established_year' => 'established year',
+          'employee_count' => 'number of employees',
+          'nature_of_products' => 'nature of products',
+          'manufacturing_location' => 'manufacturing location',
+      ];
+
+      $missing = array_filter($required, fn (string $field) => blank($manufacturer->{$field}), ARRAY_FILTER_USE_KEY);
+
+      if (blank($manufacturer->brand_name) && ! $manufacturer->is_unbranded) {
+          $missing['brand_name'] = 'brand name, or the Unbranded option';
+      }
+
+      if ($manufacturer->is_product_customizable === null) {
+          $missing['is_product_customizable'] = 'whether products are customizable';
+      }
+
+      if ($manufacturer->selling_on_other_platforms === null) {
+          $missing['selling_on_other_platforms'] = 'whether they sell on other platforms';
+      }
+
+      $address = $manufacturer->registeredAddress()->first();
+
+      foreach (['address_line_1' => 'line 1', 'city' => 'city', 'state' => 'state', 'postal_code' => 'postal code'] as $field => $label) {
+          if (blank($address?->{$field})) {
+              $missing["registered_address.{$field}"] = "registered address {$label}";
+          }
+      }
+
+      return $missing;
+  }
+
+  private function assertReadyFor(Manufacturer $manufacturer, ?string $previousStatus, string $newStatus): void
+  {
+      $leavesDraft = $previousStatus === ManufacturerApprovalStatus::Draft->value
+          && in_array($newStatus, [ManufacturerApprovalStatus::Pending->value, ManufacturerApprovalStatus::UnderReview->value], true);
+
+      // Lifting a suspension restores an approval that was already checked. A draft that was
+      // suspended before anybody approved it has no such approval.
+      $wasApproved = $previousStatus === ManufacturerApprovalStatus::Approved->value
+          || ($previousStatus === ManufacturerApprovalStatus::Suspended->value
+              && $manufacturer->verifications()->where('action', 'approved')->exists());
+      $isNewApproval = $newStatus === ManufacturerApprovalStatus::Approved->value && ! $wasApproved;
+
+      if (! $leavesDraft && ! $isNewApproval) {
+          return;
+      }
+
+      $missing = $this->missingVerificationFields($manufacturer);
+
+      if ($missing !== []) {
+          $goal = $isNewApproval ? 'approved' : 'sent for review';
+
+          throw ValidationException::withMessages([
+              'approval_status' => "This supplier cannot be {$goal} yet. Still missing: ".implode(', ', $missing).'.',
+          ]);
+      }
   }
 
   public function updateStatus(Manufacturer $manufacturer, string $status, ?string $remarks = null): Manufacturer
@@ -125,6 +214,8 @@ class ManufacturerService
           $previousStatus = $manufacturer->approval_status instanceof ManufacturerApprovalStatus
               ? $manufacturer->approval_status->value
               : (string) $manufacturer->approval_status;
+
+          $this->assertReadyFor($manufacturer, $previousStatus, $status);
 
           $manufacturer->approval_status = $status;
 
@@ -161,6 +252,7 @@ class ManufacturerService
   {
       return DB::transaction(function () use ($manufacturer, $data) {
           $registeredAddress = $data['registered_address'] ?? null;
+          $operatingAddress = $data['operating_address'] ?? null;
           $factoryAddress = $data['factory_address'] ?? null;
           $socialLinks = $data['social_links'] ?? null;
           $documents = $data['documents'] ?? null;
@@ -168,7 +260,9 @@ class ManufacturerService
 
           unset(
               $data['registered_address'],
+              $data['operating_address'],
               $data['factory_address'],
+              $data['save_as_draft'],
               $data['social_links'],
               $data['documents'],
               $data['status_remarks'],
@@ -200,7 +294,11 @@ class ManufacturerService
                   $manufacturer->exists ? $manufacturer->id : null,
               );
           }
-          $newStatus = $data['approval_status'] ?? ManufacturerApprovalStatus::Pending->value;
+          $newStatus = $data['approval_status'] ?? $previousStatus ?? ManufacturerApprovalStatus::Pending->value;
+
+          if ($data['is_unbranded'] ?? false) {
+              $data['brand_name'] = null;
+          }
 
           if ($newStatus === ManufacturerApprovalStatus::Approved->value && $previousStatus !== ManufacturerApprovalStatus::Approved->value) {
               $data['approved_at'] = now();
@@ -211,6 +309,10 @@ class ManufacturerService
 
           if ($registeredAddress !== null) {
               $this->syncAddress($manufacturer, 'registered', $registeredAddress);
+          }
+
+          if ($operatingAddress !== null) {
+              $this->syncAddress($manufacturer, 'operating', $operatingAddress);
           }
 
           if ($factoryAddress !== null) {
@@ -224,6 +326,8 @@ class ManufacturerService
           if ($documents !== null) {
               $this->syncDocuments($manufacturer, $documents);
           }
+
+          $this->assertReadyFor($manufacturer, $previousStatus, $newStatus);
 
           if (! $manufacturer->wasRecentlyCreated && $previousStatus !== null && $previousStatus !== $newStatus) {
               $this->recordStatusChange($manufacturer, $previousStatus, $newStatus, $statusRemarks);
@@ -294,12 +398,12 @@ class ManufacturerService
       $manufacturer->addresses()->updateOrCreate(
           ['type' => $type],
           [
-              'address_line_1' => $address['address_line_1'],
+              'address_line_1' => $address['address_line_1'] ?? null,
               'address_line_2' => $address['address_line_2'] ?? null,
-              'city' => $address['city'],
-              'state' => $address['state'],
-              'country' => $address['country'],
-              'postal_code' => $address['postal_code'],
+              'city' => $address['city'] ?? null,
+              'state' => $address['state'] ?? null,
+              'country' => $address['country'] ?? null,
+              'postal_code' => $address['postal_code'] ?? null,
               'is_default' => $type === 'registered',
           ],
       );
@@ -307,9 +411,8 @@ class ManufacturerService
 
   private function addressIsEmpty(array $address): bool
   {
-      return blank($address['address_line_1'] ?? null)
-          && blank($address['city'] ?? null)
-          && blank($address['state'] ?? null);
+      // The country is prefilled on the form, so on its own it does not make an address.
+      return collect($address)->except('country')->every(fn ($value) => blank($value));
   }
 
   private function syncSocialLinks(Manufacturer $manufacturer, array $links): void
@@ -358,6 +461,8 @@ class ManufacturerService
 
   private function storeDocument(Manufacturer $manufacturer, string $type, UploadedFile $file): void
   {
+      $disk = ManufacturerDocument::diskFor($type);
+
       $manufacturer->documents()->create([
           'document_type' => $type,
           'document_number' => in_array($type, [
@@ -368,7 +473,9 @@ class ManufacturerService
                   ? $manufacturer->gst_number
                   : $manufacturer->pan_number)
               : null,
-          'file_path' => $file->store("manufacturers/documents/{$manufacturer->id}", 'public'),
+          'disk' => $disk,
+          'file_path' => $file->store("manufacturers/documents/{$manufacturer->id}", $disk)
+              ?: throw new \RuntimeException("Unable to store the uploaded {$type}."),
           'original_file_name' => $file->getClientOriginalName(),
           'mime_type' => $file->getMimeType(),
           'file_size' => $file->getSize(),
@@ -378,8 +485,8 @@ class ManufacturerService
 
   private function deleteDocumentFile(ManufacturerDocument $document): void
   {
-      if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
-          Storage::disk('public')->delete($document->file_path);
+      if ($document->file_path && Storage::disk($document->disk)->exists($document->file_path)) {
+          Storage::disk($document->disk)->delete($document->file_path);
       }
   }
 
@@ -389,7 +496,7 @@ class ManufacturerService
       string $newStatus,
       ?string $remarks = null,
   ): void {
-      if ($previousStatus === $newStatus) {
+      if ($previousStatus === $newStatus || $newStatus === ManufacturerApprovalStatus::Draft->value) {
           return;
       }
 

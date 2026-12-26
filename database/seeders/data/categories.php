@@ -60,4 +60,10 @@ return [
             'Trekking Poles',
         ],
     ],
+    'Badminton' => [
+        'description' => 'Badminton equipment for wholesale buyers.',
+        'subcategories' => [
+            'Shuttlecocks',
+        ],
+    ],
 ];

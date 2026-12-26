@@ -46,15 +46,18 @@
             <x-admin.input name="sort_order" label="Sort Order" type="number" :value="$categoryAttribute->sort_order ?? 0" />
         </div>
         <div class="col-md-3">
+            <x-admin.input name="unit" label="Unit (optional)" :value="$categoryAttribute->unit" placeholder="kg, cm, pcs" maxlength="20" help="Shown after the value." />
+        </div>
+        <div class="col-md-3">
             <x-admin.select name="is_active" label="Status" :options="['1' => 'Active', '0' => 'Inactive']" :selected="old('is_active', $categoryAttribute->exists ? (int) $categoryAttribute->is_active : 1)" />
         </div>
     </div>
 
     <div class="d-flex flex-wrap gap-4 my-4">
-        @foreach(['is_required' => 'Required', 'is_filterable' => 'Filterable', 'is_variant' => 'Variant Attribute'] as $name => $label)
+        @foreach(['is_required' => 'Required before publishing', 'is_filterable' => 'Filterable', 'is_variant' => 'Variant Attribute', 'applies_to_children' => 'Also used by subcategories'] as $name => $label)
             <div class="form-check">
                 <input type="hidden" name="{{ $name }}" value="0">
-                <input class="form-check-input" type="checkbox" name="{{ $name }}" value="1" id="{{ $name }}" @checked(old($name, $categoryAttribute->{$name}))>
+                <input class="form-check-input" type="checkbox" name="{{ $name }}" value="1" id="{{ $name }}" @checked(old($name, $categoryAttribute->{$name} ?? $name === 'applies_to_children'))>
                 <label class="form-check-label" for="{{ $name }}">{{ $label }}</label>
             </div>
         @endforeach

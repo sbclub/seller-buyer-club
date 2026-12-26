@@ -18,7 +18,7 @@ class ContactMessageAdminService
 
     public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = ContactMessage::query();
+        $query = ContactMessage::query()->with('assignee');
 
         if ($search = trim((string) ($filters['search'] ?? ''))) {
             $query->where(function ($builder) use ($search) {
@@ -32,6 +32,10 @@ class ContactMessageAdminService
 
         if ($status = $filters['status'] ?? null) {
             $query->where('status', $status);
+        }
+
+        if ($owner = $filters['owner'] ?? null) {
+            $query->ownedBy($owner, auth()->id());
         }
 
         if ($inquiryType = $filters['inquiry_type'] ?? null) {

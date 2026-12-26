@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Enums\ProductStatus;
+use App\Enums\StockStatus;
 use App\Models\Category;
 use App\Models\CategoryAttribute;
 use App\Models\Product;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ProductService
 {
@@ -33,6 +35,19 @@ class ProductService
         'load-capacity',
     ];
 
+    /**
+     * Fixed product columns that a category attribute can also describe. When the category
+     * has the attribute, only the attribute is used, so each fact is stored once.
+     *
+     * @var array<string, list<string>>
+     */
+    public const ATTRIBUTE_CONCEPTS = [
+        'grade' => ['grade'],
+        'weight' => ['item_weight', 'weight_unit'],
+        'weight-kg' => ['item_weight', 'weight_unit'],
+        'age-group' => ['age_group'],
+    ];
+
     public function __construct(private readonly ProductImageProcessor $imageProcessor) {}
 
     public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
@@ -50,7 +65,7 @@ class ProductService
         }
 
         if ($categoryId = $filters['category_id'] ?? null) {
-            $query->where('category_id', $categoryId);
+            $query->whereIn('category_id', Category::withDescendants($categoryId));
         }
 
         if ($manufacturerId = $filters['manufacturer_id'] ?? null) {
@@ -61,11 +76,11 @@ class ProductService
             $query->where('status', $status);
         }
 
-        if ($minPrice = $filters['min_price'] ?? null) {
+        if (($minPrice = $filters['min_price'] ?? null) !== null) {
             $query->where('base_price', '>=', $minPrice);
         }
 
-        if ($maxPrice = $filters['max_price'] ?? null) {
+        if (($maxPrice = $filters['max_price'] ?? null) !== null) {
             $query->where('base_price', '<=', $maxPrice);
         }
 
@@ -83,17 +98,116 @@ class ProductService
     }
 
     /**
+     * The category's own attributes plus those its parents pass down. When both define the
+     * same slug, the one closest to the product wins.
+     *
      * @return Collection<int, CategoryAttribute>
      */
     public function categoryAttributes(Category $category): Collection
     {
-        return $category->attributes()
+        $lineage = $category->getAncestors()->push($category);
+
+        $attributes = CategoryAttribute::query()
+            ->whereIn('category_id', $lineage->pluck('id'))
             ->where('is_active', true)
             ->whereNotIn('slug', self::EXCLUDED_ATTRIBUTE_SLUGS)
             ->with('options')
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->groupBy('category_id');
+
+        return $lineage
+            ->flatMap(fn (Category $level) => ($attributes[$level->id] ?? collect())
+                ->filter(fn (CategoryAttribute $attribute) => $level->is($category) || $attribute->applies_to_children))
+            ->keyBy('slug')
+            ->values();
+    }
+
+    /**
+     * Everything that still has to be confirmed before guests may see the product.
+     *
+     * @return list<string>
+     */
+    public function publicationIssues(Product $product): array
+    {
+        $product->loadMissing(['category', 'manufacturer', 'inventory', 'pricingTiers', 'images', 'attributeValues']);
+        $issues = $this->completenessIssues($product);
+
+        if (! $product->manufacturer) {
+            array_unshift($issues, 'Choose the supplier.');
+        } elseif (! $product->manufacturer->isApproved()) {
+            array_unshift($issues, "The supplier {$product->manufacturer->company_name} is not approved yet ({$product->manufacturer->approval_status->label()}).");
+        }
+
+        return $issues;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function completenessIssues(Product $product): array
+    {
+        $issues = [];
+
+        if (! $product->category) {
+            $issues[] = 'Choose a category.';
+        }
+
+        if (blank($product->description) && blank($product->short_description)) {
+            $issues[] = 'Add a description.';
+        }
+
+        $price = $product->startingPrice();
+        if ($price === null || $price <= 0) {
+            $issues[] = 'Confirm a price above zero.';
+        }
+
+        if (! $product->moq) {
+            $issues[] = 'Confirm the minimum order quantity.';
+        }
+
+        $stock = $product->stockStatus();
+        if ($stock === StockStatus::Unknown) {
+            $issues[] = 'Confirm the stock status.';
+        } elseif ($stock === StockStatus::PreOrder && ! $product->inventory->lead_time_days) {
+            $issues[] = 'Add a lead time for the pre-order.';
+        }
+
+        if (blank($product->primary_image) && $product->images->isEmpty()) {
+            $issues[] = 'Add at least one product photo.';
+        }
+
+        if ($product->category) {
+            $answered = $product->attributeValues->filter(fn ($value) => filled($value->value))->pluck('attribute_id');
+
+            foreach ($this->categoryAttributes($product->category) as $attribute) {
+                if ($attribute->is_required && ! $answered->contains($attribute->id)) {
+                    $issues[] = "Fill in {$attribute->name}.";
+                }
+            }
+        }
+
+        return $issues;
+    }
+
+    private function assertReadyFor(Product $product, string $status): void
+    {
+        $issues = match ($status) {
+            ProductStatus::Approved->value => $this->publicationIssues($product),
+            ProductStatus::PendingApproval->value => $product->manufacturer_id
+                ? $this->completenessIssues($product->loadMissing(['category', 'inventory', 'pricingTiers', 'images', 'attributeValues']))
+                : ['Choose the supplier.'],
+            default => [],
+        };
+
+        if ($issues !== []) {
+            $goal = $status === ProductStatus::Approved->value ? 'published' : 'sent for approval';
+
+            throw ValidationException::withMessages([
+                'status' => ["This product cannot be {$goal} yet:", ...$issues],
+            ]);
+        }
     }
 
     public function create(array $data): Product
@@ -109,6 +223,7 @@ class ProductService
     public function updateStatus(Product $product, string $status, ?string $remarks = null): Product
     {
         return DB::transaction(function () use ($product, $status, $remarks) {
+            $this->assertReadyFor($product, $status);
             $product->status = $status;
 
             if ($status === ProductStatus::Approved->value) {
@@ -136,7 +251,8 @@ class ProductService
     {
         return DB::transaction(function () use ($product, $data) {
             $inventory = $data['inventory'] ?? null;
-            $tiers = $data['pricing_tiers'] ?? null;
+            // Present but empty means every volume price was removed; absent means "leave as is".
+            $tiers = array_key_exists('pricing_tiers', $data) ? ($data['pricing_tiers'] ?? []) : null;
             $attributeValues = $data['attribute_values'] ?? null;
             $galleryImages = $data['gallery_images'] ?? [];
             $removeGalleryIds = $data['remove_gallery_images'] ?? [];
@@ -161,8 +277,7 @@ class ProductService
             $product->name = $data['name'] ?? $product->name ?? '';
             $product->manufacturer_id = $data['manufacturer_id'] ?? $product->manufacturer_id;
             $product->category_id = $data['category_id'] ?? $product->category_id;
-            $product->base_price = $data['base_price'] ?? $product->base_price ?? 0;
-            $product->moq = $data['moq'] ?? $product->moq ?? 1;
+            $this->dropDuplicatedColumns($product);
             if (blank($product->sku)) {
                 $product->sku = 'SKU-'.strtoupper(Str::random(10));
             }
@@ -179,14 +294,13 @@ class ProductService
             $this->syncVideos($product, $videos, $removeVideoIds);
 
             if ($inventory !== null) {
-                $inventory = array_filter(
-                    $inventory,
-                    static fn ($value) => $value !== null && $value !== '',
-                );
+                $quantity = $inventory['stock_quantity'] ?? null;
 
-                if ($inventory !== []) {
-                    $product->inventory()->updateOrCreate([], $inventory);
-                }
+                $product->inventory()->updateOrCreate([], [
+                    ...$inventory,
+                    'stock_quantity' => $quantity,
+                    'stock_status' => StockStatus::resolve($inventory['stock_status'] ?? null, $quantity === null ? null : (int) $quantity)->value,
+                ]);
             }
 
             if ($tiers !== null) {
@@ -206,7 +320,8 @@ class ProductService
                 $this->syncAttributeValues($product, $attributeValues);
             }
 
-            return $product->load([
+            // Fresh: the relations may have been loaded before the new values were saved.
+            $product->refresh()->load([
                 'category',
                 'manufacturer',
                 'inventory',
@@ -215,7 +330,27 @@ class ProductService
                 'videos',
                 'attributeValues.attribute',
             ]);
+
+            // Also stops an edit from leaving a live product without its price, photo or stock.
+            $this->assertReadyFor($product, $product->status->value);
+
+            return $product;
         });
+    }
+
+    private function dropDuplicatedColumns(Product $product): void
+    {
+        $category = $product->category_id ? Category::query()->find($product->category_id) : null;
+
+        if (! $category) {
+            return;
+        }
+
+        foreach ($this->categoryAttributes($category) as $attribute) {
+            foreach (self::ATTRIBUTE_CONCEPTS[$attribute->slug] ?? [] as $column) {
+                $product->{$column} = null;
+            }
+        }
     }
 
     private function resolveSlug(string $name, ?string $slug, ?string $ignoreId = null): string
@@ -224,7 +359,7 @@ class ProductService
         $candidate = $base;
         $counter = 1;
 
-        while (Product::query()->where('slug', $candidate)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
+        while (Product::withTrashed()->where('slug', $candidate)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
             $candidate = "{$base}-{$counter}";
             $counter++;
         }
@@ -307,9 +442,21 @@ class ProductService
     private function syncAttributeValues(Product $product, array $attributeValues): void
     {
         $product->attributeValues()->delete();
+        $category = $product->category_id ? Category::query()->find($product->category_id) : null;
+        $allowed = $category ? $this->categoryAttributes($category)->keyBy('id') : collect();
 
         foreach ($attributeValues as $attributeId => $value) {
-            if (blank($value) && $value !== '0') {
+            // A field left over from another category, or an option that no longer exists, is not stored.
+            if (! $attribute = $allowed->get($attributeId)) {
+                continue;
+            }
+
+            if ($attribute->options->isNotEmpty()) {
+                $chosen = array_intersect((array) $value, $attribute->options->pluck('value')->all());
+                $value = is_array($value) ? $chosen : ($chosen[0] ?? null);
+            }
+
+            if (blank($value)) {
                 continue;
             }
 

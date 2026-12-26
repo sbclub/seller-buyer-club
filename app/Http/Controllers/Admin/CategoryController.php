@@ -25,6 +25,7 @@ class CategoryController extends Controller
                 $filters,
                 (int) ($filters['per_page'] ?? 15),
             ),
+            'publicCounts' => Category::publicProductCounts(),
             'parentOptions' => $this->service->parentSelectOptions(),
             'filters' => $filters,
         ]);
@@ -72,6 +73,7 @@ class CategoryController extends Controller
 
         return view('admin.categories.show', [
             'category' => $category,
+            'publicCounts' => Category::publicProductCounts(),
             'activities' => $activities,
         ]);
     }

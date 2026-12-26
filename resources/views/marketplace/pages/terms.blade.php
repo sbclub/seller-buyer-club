@@ -49,7 +49,7 @@
             <p>Once manufacturing starts, advance payment is non-refundable as per manufacturing agreements.</p>
             <h3>Return &amp; Exchange Process</h3>
             <ul>
-                <li>Report defects within 7 days of delivery.</li>
+                <li>Report defects within {{ config('sbc.returns.report_window_hours') }} hours of delivery, as set out in the <a href="{{ route('pages.return-exchange') }}">Return &amp; Exchange Policy</a>.</li>
                 <li>SBC verification required for all return claims.</li>
                 <li>Replacement or refund processed after quality assessment.</li>
             </ul>

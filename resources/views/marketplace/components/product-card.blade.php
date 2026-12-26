@@ -1,16 +1,11 @@
-@php
-    $imageUrl = $product->imageUrl();
-    $initials = strtoupper(substr($product->name, 0, 2));
-    $showPriceRange = $showPriceRange ?? false;
-    $priceRange = $showPriceRange ? $product->priceRange() : null;
-@endphp
+@php $imageUrl = $product->imageUrl(); @endphp
 
 <div class="sbc-card">
-    <a href="{{ route('products.show', $product) }}" class="text-decoration-none sbc-card-img-wrap d-block">
+    <a href="{{ route('products.show', $product) }}" class="text-decoration-none sbc-card-img-wrap d-block" tabindex="-1" aria-hidden="true">
         @if($imageUrl)
-            <img src="{{ $imageUrl }}" class="sbc-card-img" alt="{{ $product->name }}" loading="lazy">
+            <img src="{{ $imageUrl }}" class="sbc-card-img" alt="" loading="lazy">
         @else
-            <div class="sbc-card-img-placeholder">{{ $initials }}</div>
+            <div class="sbc-card-img-placeholder">{{ strtoupper(substr($product->name, 0, 2)) }}</div>
         @endif
     </a>
     <div class="sbc-card-body">
@@ -28,23 +23,10 @@
                 </a>
             </div>
         @endif
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
-            @if($showPriceRange)
-                @if($priceRange['min'] !== $priceRange['max'])
-                    <div class="sbc-price-range">
-                        <span class="sbc-price">₹{{ number_format($priceRange['min'], 0) }}</span>
-                        <span class="sbc-price-range__sep">–</span>
-                        <span class="sbc-price">₹{{ number_format($priceRange['max'], 0) }}</span>
-                    </div>
-                @else
-                    <span class="sbc-price">₹{{ number_format($priceRange['min'], 0) }}</span>
-                @endif
-            @else
-                <span class="sbc-price">₹{{ number_format($product->startingPrice(), 2) }}</span>
-            @endif
-            @if($product->moq)
-                <span class="sbc-card-meta">MOQ: {{ $product->moq }}</span>
-            @endif
+        <div class="sbc-price">{{ $product->priceLabel() }}</div>
+        <div class="sbc-card-meta">MOQ: {{ $product->moqLabel() }}</div>
+        <div class="sbc-card-meta">
+            {{ $product->stockStatusLabel() }}@if($product->inventory?->lead_time_days !== null) · {{ $product->inventory->lead_time_days }} {{ Str::plural('day', $product->inventory->lead_time_days) }} lead time @endif
         </div>
     </div>
 </div>

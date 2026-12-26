@@ -9,11 +9,16 @@ use App\Http\Requests\Admin\ManufacturerStoreRequest;
 use App\Http\Requests\Admin\ManufacturerUpdateRequest;
 use App\Http\Requests\Admin\ManufacturerUpdateStatusRequest;
 use App\Models\Manufacturer;
+use App\Models\ManufacturerDocument;
+use App\Services\Admin\AccountInvitationService;
 use App\Services\Admin\ManufacturerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class ManufacturerController extends Controller
@@ -48,13 +53,17 @@ class ManufacturerController extends Controller
     {
         try {
             $manufacturer = $this->service->create($request->validated());
+        } catch (ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             return $this->failedSave($request, $exception, 'create');
         }
 
         return redirect()
             ->route('admin.manufacturers.show', $manufacturer)
-            ->with('status', 'Manufacturer created successfully.');
+            ->with('status', $manufacturer->isDraft()
+                ? 'Private draft saved. It is not public and no invitation was sent.'
+                : 'Manufacturer created successfully.');
     }
 
     public function show(Manufacturer $manufacturer): View
@@ -82,6 +91,7 @@ class ManufacturerController extends Controller
             'manufacturer' => $manufacturer,
             'activities' => $activities,
             'statuses' => ManufacturerApprovalStatus::cases(),
+            'missingFields' => $this->service->missingVerificationFields($manufacturer),
         ]);
     }
 
@@ -89,7 +99,7 @@ class ManufacturerController extends Controller
     {
         $this->authorize('update', $manufacturer);
 
-        $manufacturer->load(['registeredAddress', 'factoryAddress', 'socialLinks', 'documents']);
+        $manufacturer->load(['user', 'registeredAddress', 'operatingAddress', 'factoryAddress', 'socialLinks', 'documents']);
 
         return view('admin.manufacturers.edit', [
             'manufacturer' => $manufacturer,
@@ -100,14 +110,39 @@ class ManufacturerController extends Controller
     public function update(ManufacturerUpdateRequest $request, Manufacturer $manufacturer): RedirectResponse
     {
         try {
-            $this->service->update($manufacturer, $request->validated());
+            $manufacturer = $this->service->update($manufacturer, $request->validated());
+        } catch (ValidationException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             return $this->failedSave($request, $exception, 'update');
         }
 
         return redirect()
             ->route('admin.manufacturers.show', $manufacturer)
-            ->with('status', 'Manufacturer updated successfully.');
+            ->with('status', $manufacturer->isDraft() ? 'Private draft saved.' : 'Manufacturer updated successfully.');
+    }
+
+    public function invite(Manufacturer $manufacturer, AccountInvitationService $invitations): RedirectResponse
+    {
+        $this->authorize('update', $manufacturer);
+        $invitations->inviteManufacturer($manufacturer);
+
+        return redirect()
+            ->route('admin.manufacturers.show', $manufacturer)
+            ->with('status', "Activation invitation sent to {$manufacturer->fresh()->user->email}.");
+    }
+
+    public function document(Manufacturer $manufacturer, ManufacturerDocument $document): StreamedResponse
+    {
+        $this->authorize('view', $manufacturer);
+        abort_unless($document->manufacturer_id === $manufacturer->id, 404);
+        abort_unless(Storage::disk($document->disk)->exists($document->file_path), 404);
+
+        return Storage::disk($document->disk)->response(
+            $document->file_path,
+            $document->original_file_name,
+            ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'],
+        );
     }
 
     private function failedSave(Request $request, Throwable $exception, string $action): RedirectResponse

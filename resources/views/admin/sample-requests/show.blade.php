@@ -17,7 +17,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="text-muted small">Product</div>
-                            <div class="fw-semibold">{{ $sampleRequest->product?->name }}</div>
+                            <div class="fw-semibold">{{ $sampleRequest->productLabel() }}@if($sampleRequest->productIsDeleted()) <span class="badge text-bg-secondary">Deleted item</span>@endif</div>
                         </div>
                         <div class="col-md-6">
                             <div class="text-muted small">Manufacturer</div>
@@ -68,7 +68,7 @@
                 <div class="card-body">
                     @php $status = $sampleRequest->status; @endphp
                     <p class="mb-3"><span class="badge {{ $status->badgeClass() }}">{{ $status->label() }}</span></p>
-                    <p class="text-muted small mb-3">Submitted {{ $sampleRequest->created_at->format('M d, Y H:i') }}</p>
+                    <p class="text-muted small mb-3">Submitted {{ $sampleRequest->created_at->timezone(config('app.display_timezone'))->format('M d, Y H:i') }}</p>
 
                     @if($sampleRequest->rejection_reason)
                         <div class="alert alert-warning small">{{ $sampleRequest->rejection_reason }}</div>
@@ -95,6 +95,7 @@
                     @endcan
                 </div>
             </div>
+            @include('admin.partials.case-workflow', ['case' => $sampleRequest, 'type' => 'sample-requests'])
         </div>
     </div>
 @endsection

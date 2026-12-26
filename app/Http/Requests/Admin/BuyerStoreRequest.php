@@ -3,6 +3,10 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\BuyerStatus;
+use App\Models\Buyer;
+use App\Models\User;
+use App\Rules\PhoneNumber;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +19,34 @@ class BuyerStoreRequest extends FormRequest
 
     public function rules(): array
     {
-        return $this->baseRules();
+        return [
+            ...$this->baseRules(),
+            'account_mode' => ['nullable', 'in:invite,existing'],
+            'user_id' => [Rule::requiredIf(! $this->createsAccount()), 'nullable', 'integer', $this->eligibleAccount()],
+            'account_name' => [Rule::requiredIf($this->createsAccount()), 'nullable', 'string', 'max:255'],
+            'account_email' => [Rule::requiredIf($this->createsAccount()), 'nullable', 'email', 'max:255', Rule::unique('users', 'email')],
+        ];
+    }
+
+    public function createsAccount(): bool
+    {
+        return $this->input('account_mode') === 'invite';
+    }
+
+    /**
+     * The list on the page already leaves these accounts out; this check is what enforces it.
+     */
+    protected function eligibleAccount(?Buyer $current = null): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($current) {
+            if ($current && (int) $value === $current->user_id) {
+                return;
+            }
+
+            if (! User::query()->eligibleBuyers()->whereKey($value)->exists()) {
+                $fail('This account cannot be a buyer. Staff, supplier and already linked accounts are not allowed. Invite the buyer by email instead.');
+            }
+        };
     }
 
     protected function prepareForValidation(): void
@@ -27,6 +58,11 @@ class BuyerStoreRequest extends FormRequest
 
             return collect($contact)->except('is_primary')->filter(fn ($value) => trim((string) $value) !== '')->isNotEmpty();
         }, ARRAY_FILTER_USE_BOTH));
+
+        $contacts = array_map(fn (array $contact) => [
+            ...$contact,
+            'phone' => PhoneNumber::normalize($contact['phone'] ?? null),
+        ], array_filter($contacts, 'is_array'));
 
         $this->merge(['contacts' => $contacts]);
     }
@@ -58,7 +94,6 @@ class BuyerStoreRequest extends FormRequest
         ];
 
         return array_merge([
-            'user_id' => ['required', 'integer', 'exists:users,id', 'unique:buyers,user_id'],
             'company_name' => ['required', 'string', 'max:255'],
             'gst_number' => ['nullable', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
             'pan_number' => ['nullable', 'string', 'size:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/'],
@@ -69,7 +104,7 @@ class BuyerStoreRequest extends FormRequest
             'contacts' => ['required', 'array', 'min:1'],
             'contacts.*.name' => ['required', 'string', 'max:255'],
             'contacts.*.designation' => ['nullable', 'string', 'max:255'],
-            'contacts.*.phone' => ['required', 'string', 'max:20'],
+            'contacts.*.phone' => ['required', 'string', new PhoneNumber('contact phone')],
             'contacts.*.email' => ['nullable', 'email', 'max:255'],
             'contacts.*.is_primary' => ['nullable', 'boolean'],
         ], $addressRules);
@@ -85,6 +120,9 @@ class BuyerStoreRequest extends FormRequest
             'billing_address.postal_code' => 'billing postal code',
             'contacts.*.name' => 'contact name',
             'contacts.*.phone' => 'contact phone',
+            'user_id' => 'buyer account',
+            'account_name' => 'account holder name',
+            'account_email' => 'invitation email',
         ];
     }
 }

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ContentPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_all_content_pages_load(): void
     {
         $pages = [

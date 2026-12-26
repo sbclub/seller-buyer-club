@@ -15,7 +15,7 @@
     color: #fff;
     background:
         linear-gradient(160deg, rgba(8, 26, 46, 0.92) 0%, rgba(15, 43, 74, 0.88) 55%, rgba(15, 43, 74, 0.75) 100%),
-        url('../images/hero-b2b-trade.jpg') center/cover no-repeat;
+        url('../images/sports/workshop.svg') center/cover no-repeat;
     display: flex;
     flex-direction: column;
     overflow: hidden;

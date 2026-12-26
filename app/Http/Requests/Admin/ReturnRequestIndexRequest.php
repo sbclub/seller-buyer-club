@@ -18,6 +18,7 @@ class ReturnRequestIndexRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::enum(ReturnRequestStatus::class)],
+            'owner' => ['nullable', 'in:none,me'],
             'sort_by' => ['nullable', 'string'],
             'sort_dir' => ['nullable', 'in:asc,desc'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],

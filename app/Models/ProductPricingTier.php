@@ -18,7 +18,7 @@ class ProductPricingTier extends Model
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2'];
+        return ['price' => 'decimal:2', 'min_quantity' => 'integer', 'max_quantity' => 'integer'];
     }
 
     public function product(): BelongsTo

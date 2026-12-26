@@ -36,7 +36,8 @@ class ManufacturerRegistrationService
             $manufacturerPayload = [
                 'user_id' => $user->id,
                 'company_name' => $data['company_name'],
-                'brand_name' => $data['brand_name'],
+                'brand_name' => $data['brand_name'] ?? null,
+                'is_unbranded' => $data['is_unbranded'] ?? false,
                 'brand_logo' => $data['brand_logo'] ?? null,
                 'contact_person_name' => $data['contact_person_name'],
                 'phone' => $data['phone'],

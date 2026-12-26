@@ -3,12 +3,12 @@
 @section('title', 'Sign In')
 
 @section('aside')
-    <h2>Welcome back to India's trusted B2B marketplace</h2>
-    <p>Sign in to manage your manufacturer profile, track verification status, or access the admin panel.</p>
+    <h2>Welcome back to Seller Buyer Club</h2>
+    <p>Sign in to see your requests, your supplier profile or the admin panel.</p>
     <ul class="sbc-auth-benefits">
-        <li><i class="bi bi-patch-check-fill"></i> Connect with document-verified suppliers</li>
-        <li><i class="bi bi-box-seam-fill"></i> Browse wholesale products with MOQ pricing</li>
-        <li><i class="bi bi-shield-lock-fill"></i> Secure platform built for B2B trade</li>
+        <li><i class="bi bi-patch-check-fill"></i> Suppliers checked by the SBC team</li>
+        <li><i class="bi bi-box-seam-fill"></i> Wholesale sports goods with volume pricing</li>
+        <li><i class="bi bi-shield-lock-fill"></i> One SBC contact for every request</li>
     </ul>
 @endsection
 
@@ -51,6 +51,8 @@
         <a href="{{ route('register.manufacturer') }}" class="btn btn-sbc-outline w-100">
             <i class="bi bi-building me-2"></i>Register as Manufacturer
         </a>
+
+        <p class="small text-center text-muted mt-3 mb-0">Want to buy? <a href="{{ route('quote.create') }}">Request a Quote</a>. You do not need an account.</p>
     </div>
 
     <div class="sbc-auth-footer-link">

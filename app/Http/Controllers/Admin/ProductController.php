@@ -34,7 +34,7 @@ class ProductController extends Controller
             'filters' => $filters,
             'statuses' => ProductStatus::cases(),
             'categories' => Category::where('is_active', true)->orderBy('name')->get(),
-            'manufacturers' => Manufacturer::where('approval_status', 'approved')->orderBy('company_name')->get(),
+            'manufacturers' => Manufacturer::query()->whereHas('products')->orWhere('approval_status', 'approved')->orderBy('company_name')->get(),
         ]);
     }
 
@@ -42,7 +42,7 @@ class ProductController extends Controller
     {
         $this->authorize('create', Product::class);
 
-        $product = new Product(['status' => ProductStatus::Draft, 'moq' => 1]);
+        $product = new Product(['status' => ProductStatus::Draft]);
 
         return view('admin.products.create', [
             'product' => $product,
@@ -56,7 +56,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.show', $product)
-            ->with('status', 'Product created successfully.');
+            ->with('status', $this->savedMessage($product));
     }
 
     public function show(Product $product): View
@@ -85,6 +85,7 @@ class ProductController extends Controller
             'relatedProducts' => $product->relatedProducts(),
             'activities' => $activities,
             'statuses' => ProductStatus::cases(),
+            'publicationIssues' => $this->service->publicationIssues($product),
         ]);
     }
 
@@ -103,7 +104,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.show', $product)
-            ->with('status', 'Product updated successfully.');
+            ->with('status', $this->savedMessage($product->fresh()));
     }
 
     public function updateStatus(ProductUpdateStatusRequest $request, Product $product): RedirectResponse
@@ -136,6 +137,8 @@ class ProductController extends Controller
                 'id' => $attribute->id,
                 'name' => $attribute->name,
                 'slug' => $attribute->slug,
+                'unit' => $attribute->unit,
+                'inherited' => $attribute->category_id !== $category->id,
                 'input_type' => $attribute->input_type->value,
                 'is_required' => $attribute->is_required,
                 'options' => $attribute->options->map(fn ($option) => [
@@ -164,6 +167,15 @@ class ProductController extends Controller
         );
     }
 
+    private function savedMessage(Product $product): string
+    {
+        return match ($product->status) {
+            ProductStatus::Draft => 'Private draft saved. It is not visible on the marketplace.',
+            ProductStatus::PendingApproval => 'Product saved and sent for approval.',
+            default => 'Product updated successfully.',
+        };
+    }
+
     private function formData(Product $product): array
     {
         $category = $product->category_id
@@ -177,7 +189,12 @@ class ProductController extends Controller
 
         return [
             'parentCategories' => Category::query()->active()->roots()->orderBy('name')->get(),
-            'manufacturers' => Manufacturer::where('approval_status', 'approved')->orderBy('company_name')->get(),
+            'manufacturers' => Manufacturer::query()
+                ->eligibleForProducts()
+                ->when($product->manufacturer_id, fn ($query, $id) => $query->orWhere('id', $id))
+                ->orderBy('company_name')
+                ->get(['id', 'company_name', 'approval_status']),
+            'attributeConcepts' => ProductService::ATTRIBUTE_CONCEPTS,
             'categoryAttributes' => $attributeCategory ? $this->service->categoryAttributes($attributeCategory) : collect(),
             'parentCategoryId' => $parentCategoryId,
             'subcategoryId' => $subcategoryId,

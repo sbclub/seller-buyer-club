@@ -34,7 +34,7 @@
                 <li>Quality inspection at SBC’s warehouse</li>
                 <li>Standardized packaging and controlled dispatch</li>
                 <li>Secure payment handling</li>
-                <li>End-to-end order tracking and resolution</li>
+                <li>Order coordination and problem resolution by the SBC team</li>
             </ul>
             <p>By centralizing these functions, SBC ensures consistency, accountability, and clarity at every stage.</p>
 

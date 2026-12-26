@@ -25,4 +25,9 @@ class ProductAttributeValue extends Model
     {
         return $this->belongsTo(CategoryAttribute::class, 'attribute_id');
     }
+
+    public function displayValue(): string
+    {
+        return $this->attribute?->displayValue($this->value) ?? (string) $this->value;
+    }
 }

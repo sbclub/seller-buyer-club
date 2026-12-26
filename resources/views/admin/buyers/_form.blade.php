@@ -23,22 +23,39 @@
     }
 @endphp
 
-<x-admin.tab-navigation :tabs="[
+<x-admin.tab-navigation :validate="true" :tabs="[
     'basic' => 'Basic Info',
     'addresses' => 'Addresses',
     'contacts' => 'Contacts',
     'status' => 'Status',
 ]">
     <div class="tab-pane fade show active" id="basic" role="tabpanel">
-        <x-admin.form-card title="Account & Company" description="Link an existing user and enter buyer company details.">
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <x-admin.select name="user_id" label="Linked User Account" required="true" :selected="$buyer->user_id">
-                        @foreach($users as $user)
-                            <option value="{{ $user->id }}" @selected(old('user_id', $buyer->user_id) == $user->id)>{{ $user->name }} — {{ $user->email }}</option>
-                        @endforeach
-                    </x-admin.select>
+        <x-admin.form-card title="Buyer Account" description="Staff and supplier accounts are not listed and cannot be used as a buyer.">
+            <div x-data="{ mode: @js(old('account_mode', $buyer->exists ? 'existing' : 'invite')) }">
+                @unless($buyer->exists)
+                    <div class="d-flex flex-wrap gap-4 mb-3" role="radiogroup" aria-label="Buyer account">
+                        <label class="form-check"><input class="form-check-input" type="radio" name="account_mode" value="invite" x-model="mode"> Invite by email</label>
+                        <label class="form-check"><input class="form-check-input" type="radio" name="account_mode" value="existing" x-model="mode"> Use an existing account</label>
+                    </div>
+                    <div class="row g-3" x-show="mode === 'invite'">
+                        <div class="col-md-6"><x-admin.input name="account_name" label="Person’s Name" x-bind:required="mode === 'invite'" x-bind:disabled="mode !== 'invite'" /></div>
+                        <div class="col-md-6"><x-admin.input name="account_email" label="Email" type="email" x-bind:required="mode === 'invite'" x-bind:disabled="mode !== 'invite'" help="They receive a link to confirm the address and choose their own password." /></div>
+                    </div>
+                @endunless
+                <div class="row g-3" x-show="mode === 'existing'">
+                    <div class="col-md-6">
+                        <x-admin.select name="user_id" label="Eligible Account" :selected="$buyer->user_id" x-bind:required="mode === 'existing'" x-bind:disabled="mode !== 'existing'" :help="$users->isEmpty() ? 'There are no eligible accounts. Invite the buyer by email instead.' : null">
+                            @foreach($users as $user)
+                                <option value="{{ $user->id }}" @selected(old('user_id', $buyer->user_id) == $user->id)>{{ $user->name }} — {{ $user->email }}</option>
+                            @endforeach
+                        </x-admin.select>
+                    </div>
                 </div>
+            </div>
+        </x-admin.form-card>
+
+        <x-admin.form-card title="Company">
+            <div class="row g-3">
                 <div class="col-md-6">
                     <x-admin.input name="company_name" label="Company Name" :value="$buyer->company_name" required="true" />
                 </div>
@@ -108,7 +125,7 @@
                             <x-admin.input name="contacts[{{ $index }}][designation]" label="Designation" :value="$contact['designation'] ?? ''" />
                         </div>
                         <div class="col-md-6">
-                            <x-admin.input name="contacts[{{ $index }}][phone]" label="Phone" :value="$contact['phone'] ?? ''" :required="$index === 0 ? 'true' : null" />
+                            <x-admin.input name="contacts[{{ $index }}][phone]" label="Phone" type="tel" :value="$contact['phone'] ?? ''" :required="$index === 0 ? 'true' : null" :pattern="\App\Rules\PhoneNumber::HTML_PATTERN" :data-msg-pattern="'Enter a valid phone number: '.\App\Rules\PhoneNumber::HINT" />
                         </div>
                         <div class="col-md-6">
                             <x-admin.input name="contacts[{{ $index }}][email]" label="Email" type="email" :value="$contact['email'] ?? ''" />

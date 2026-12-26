@@ -4,11 +4,15 @@ namespace App\Services\Admin;
 
 use App\Enums\BuyerStatus;
 use App\Models\Buyer;
+use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 class BuyerService
 {
+    public function __construct(private readonly AccountInvitationService $invitations) {}
+
     private const SORTABLE_COLUMNS = [
         'company_name',
         'status',
@@ -83,9 +87,42 @@ class BuyerService
         ];
     }
 
+    /**
+     * Links an eligible account, or creates one and invites the person to set a password.
+     */
     public function create(array $data): Buyer
     {
-        return $this->persist(new Buyer, $data);
+        $invite = ($data['account_mode'] ?? null) === 'invite';
+
+        $buyer = DB::transaction(function () use ($data, $invite) {
+            if ($invite) {
+                $data['user_id'] = $this->invitations->createUser(
+                    name: $data['account_name'],
+                    email: $data['account_email'],
+                    phone: null,
+                    role: 'Buyer',
+                )->id;
+            }
+
+            $buyer = $this->persist(new Buyer, $data);
+            $this->ensureBuyerRole($buyer->user);
+
+            return $buyer;
+        });
+
+        if ($invite) {
+            $this->invitations->inviteBuyer($buyer);
+        }
+
+        return $buyer;
+    }
+
+    private function ensureBuyerRole(User $user): void
+    {
+        if (! $user->hasRole('Buyer')) {
+            Role::firstOrCreate(['name' => 'Buyer', 'guard_name' => 'web']);
+            $user->assignRole('Buyer');
+        }
     }
 
     public function update(Buyer $buyer, array $data): Buyer
@@ -119,6 +156,9 @@ class BuyerService
                 $data['shipping_address'],
                 $data['warehouse_address'],
                 $data['contacts'],
+                $data['account_mode'],
+                $data['account_name'],
+                $data['account_email'],
             );
 
             $data['status'] = $data['status'] ?? BuyerStatus::Active->value;

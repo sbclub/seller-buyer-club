@@ -76,10 +76,10 @@
                                 <strong>{{ $product->name }}</strong>
                                 <div class="small text-muted">SKU: {{ $product->sku }}</div>
                             </td>
-                            <td>{{ $product->category->name }}</td>
-                            <td>{{ $product->manufacturer->company_name }}</td>
-                            <td>₹{{ number_format((float) $product->base_price, 2) }}<div class="small text-muted">MOQ {{ $product->moq }}</div></td>
-                            <td>{{ $product->inventory?->stock_quantity ?? 0 }} <span class="small text-muted">{{ str($product->inventory?->stock_status ?? 'not_set')->replace('_', ' ')->headline() }}</span></td>
+                            <td>{{ $product->category?->name ?? '—' }}</td>
+                            <td>{{ $product->manufacturer?->company_name ?? '—' }}</td>
+                            <td>{{ $product->priceLabel() }}<div class="small text-muted">MOQ {{ $product->moqLabel() }}</div></td>
+                            <td>{{ $product->stockStatusLabel() }}@if($product->inventory?->stock_quantity !== null)<div class="small text-muted">{{ number_format($product->inventory->stock_quantity) }} units</div>@endif</td>
                             <td>{{ $product->images_count + ($product->primary_image ? 1 : 0) }}</td>
                             <td>
                                 @php $status = $product->status; @endphp

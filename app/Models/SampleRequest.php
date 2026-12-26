@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\SampleRequestStatus;
+use App\Models\Concerns\DescribesProduct;
+use App\Models\Concerns\HasStaffWorkflow;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SampleRequest extends Model
 {
-    use HasUuid, SoftDeletes;
+    use DescribesProduct, HasStaffWorkflow, HasUuid, SoftDeletes;
 
     public $incrementing = false;
 
@@ -26,12 +28,14 @@ class SampleRequest extends Model
             'quantity' => 'integer',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
+            'closed_at' => 'datetime',
+            'confirmation_sent_at' => 'datetime',
         ];
     }
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function buyer(): BelongsTo

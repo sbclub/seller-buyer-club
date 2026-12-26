@@ -18,7 +18,7 @@ class ReturnRequestAdminService
 
     public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = ReturnRequest::query();
+        $query = ReturnRequest::query()->with('assignee');
 
         if ($search = trim((string) ($filters['search'] ?? ''))) {
             $query->where(function ($builder) use ($search) {
@@ -32,6 +32,10 @@ class ReturnRequestAdminService
 
         if ($status = $filters['status'] ?? null) {
             $query->where('status', $status);
+        }
+
+        if ($owner = $filters['owner'] ?? null) {
+            $query->ownedBy($owner, auth()->id());
         }
 
         $sortBy = $filters['sort_by'] ?? 'created_at';

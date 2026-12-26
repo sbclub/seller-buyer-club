@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Enums\StockStatus;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -104,53 +105,106 @@ class Product extends Model
     }
 
     /**
+     * What guests may see: an approved product from a supplier that is itself approved.
+     * Suspending or rejecting a supplier therefore hides its products straight away.
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->approved()->whereHas('manufacturer', fn (Builder $supplier) => $supplier->approved());
+    }
+
+    public function isPubliclyVisible(): bool
+    {
+        return $this->status === ProductStatus::Approved && (bool) $this->manufacturer?->isApproved();
+    }
+
+    /**
      * @return Collection<int, Product>
      */
     public function relatedProducts(int $limit = 6): Collection
     {
         return static::query()
-            ->approved()
+            ->publiclyVisible()
             ->where('category_id', $this->category_id)
             ->whereKeyNot($this->getKey())
-            ->with(['manufacturer', 'inventory'])
+            ->with(['manufacturer', 'category', 'inventory', 'pricingTiers', 'images'])
             ->latest()
             ->limit($limit)
             ->get();
     }
 
-    public function startingPrice(): float
+    /**
+     * Lowest unit price a buyer can reach. Search filters and sorting use the same figure.
+     */
+    public function startingPrice(): ?float
     {
-        $tierPrice = $this->pricingTiers()->orderBy('price')->value('price');
-
-        return (float) ($tierPrice ?? $this->base_price);
+        return $this->priceRange()['min'] ?? null;
     }
 
     /**
-     * @return array{min: float, max: float}
+     * Volume prices replace the base price once there are any. Null while no price is confirmed.
+     *
+     * @return array{min: float, max: float}|null
      */
-    public function priceRange(): array
+    public function priceRange(): ?array
     {
-        $prices = $this->relationLoaded('pricingTiers')
-            ? $this->pricingTiers->pluck('price')->map(fn ($price) => (float) $price)
-            : $this->pricingTiers()->pluck('price')->map(fn ($price) => (float) $price);
+        $prices = $this->pricingTiers->pluck('price')->map(fn ($price) => (float) $price);
 
         if ($prices->isEmpty()) {
-            $base = (float) $this->base_price;
-
-            return ['min' => $base, 'max' => $base];
+            return $this->base_price === null
+                ? null
+                : ['min' => (float) $this->base_price, 'max' => (float) $this->base_price];
         }
 
         return ['min' => $prices->min(), 'max' => $prices->max()];
     }
 
+    /**
+     * The one price text used on cards, the detail page, inquiries and sample requests.
+     */
+    public function priceLabel(): string
+    {
+        $range = $this->priceRange();
+
+        if ($range === null) {
+            return 'Price on request';
+        }
+
+        $format = fn (float $price): string => '₹'.number_format($price, fmod($price, 1.0) === 0.0 ? 0 : 2);
+
+        return $range['min'] === $range['max']
+            ? $format($range['min'])
+            : $format($range['min']).' – '.$format($range['max']);
+    }
+
+    /**
+     * Unit price for an order quantity; the base price applies outside the volume tiers.
+     */
+    public function unitPriceFor(int $quantity): ?float
+    {
+        $tier = $this->pricingTiers->first(fn (ProductPricingTier $tier) => $quantity >= $tier->min_quantity
+            && ($tier->max_quantity === null || $quantity <= $tier->max_quantity));
+
+        $price = $tier?->price ?? $this->base_price;
+
+        return $price === null ? null : (float) $price;
+    }
+
+    public function moqLabel(): string
+    {
+        return $this->moq ? number_format($this->moq).' '.str('unit')->plural($this->moq) : 'On request';
+    }
+
+    public function stockStatus(): StockStatus
+    {
+        $quantity = $this->inventory?->stock_quantity;
+
+        return StockStatus::resolve($this->inventory?->stock_status, $quantity === null ? null : (int) $quantity);
+    }
+
     public function stockStatusLabel(): string
     {
-        return match ($this->inventory?->stock_status) {
-            'in_stock' => 'In Stock',
-            'out_of_stock' => 'Out of Stock',
-            'pre_order' => 'Pre-order',
-            default => 'Available',
-        };
+        return $this->stockStatus()->label();
     }
 
     public function imageUrl(): ?string

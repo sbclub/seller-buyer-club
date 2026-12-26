@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BuyerController;
+use App\Http\Controllers\Admin\CaseWorkflowController;
 use App\Http\Controllers\Admin\CategoryAttributeController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
@@ -10,15 +12,20 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignReferenceController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ManufacturerController;
+use App\Http\Controllers\Admin\ManufacturerImportController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ReturnRequestController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SampleRequestController;
+use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+    // Search and profile are open to every staff member; search results follow their permissions.
+    Route::get('/search', SearchController::class)->name('search');
+    Route::get('/profile', [AccountController::class, 'adminProfile'])->name('profile');
     Route::get('/design-references/{page?}', DesignReferenceController::class)
         ->whereIn('page', array_keys(DesignReferenceController::PAGES))
         ->middleware('permission:dashboard.view')
@@ -52,6 +59,30 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         ->middleware('permission:manufacturer.update')
         ->name('manufacturers.update-status');
 
+    Route::post('manufacturers/{manufacturer}/invite', [ManufacturerController::class, 'invite'])
+        ->middleware('permission:manufacturer.update')
+        ->name('manufacturers.invite');
+    Route::get('manufacturers/{manufacturer}/documents/{document}', [ManufacturerController::class, 'document'])
+        ->middleware('permission:manufacturer.view')
+        ->name('manufacturers.documents.show');
+
+    Route::controller(ManufacturerImportController::class)
+        ->prefix('manufacturer-imports')
+        ->name('manufacturer-imports.')
+        ->middleware('permission:manufacturer.create')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{batch}', 'show')->name('show');
+            Route::put('/{batch}', 'update')->name('update');
+            Route::post('/{batch}/import', 'import')->name('import');
+            // Rolling back deletes drafts, so it needs the delete permission as well.
+            Route::post('/{batch}/roll-back', 'rollBack')->middleware('permission:manufacturer.delete')->name('rollback');
+        });
+
+    Route::post('buyers/{buyer}/invite', [BuyerController::class, 'invite'])
+        ->middleware('permission:buyer.update')
+        ->name('buyers.invite');
     Route::patch('buyers/{buyer}/status', [BuyerController::class, 'updateStatus'])
         ->middleware('permission:buyer.update')
         ->name('buyers.update-status');
@@ -101,6 +132,18 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::patch('return-requests/{returnRequest}/status', [ReturnRequestController::class, 'updateStatus'])
         ->middleware('permission:return_request.update')
         ->name('return-requests.update-status');
+
+    Route::get('return-requests/{returnRequest}/evidence/{attachment}', [ReturnRequestController::class, 'evidence'])
+        ->middleware('permission:return_request.view')
+        ->name('return-requests.evidence');
+
+    // The controller checks the update permission of the queue in question.
+    Route::patch('cases/{type}/{case}', [CaseWorkflowController::class, 'update'])
+        ->whereIn('type', array_keys(CaseWorkflowController::TYPES))
+        ->name('cases.update');
+    Route::delete('cases/{type}/{case}', [CaseWorkflowController::class, 'destroy'])
+        ->whereIn('type', array_keys(CaseWorkflowController::TYPES))
+        ->name('cases.archive');
 
     Route::get('sample-requests', [SampleRequestController::class, 'index'])
         ->middleware('permission:sample_request.view')

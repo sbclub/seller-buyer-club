@@ -1,6 +1,5 @@
 @php
-    $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
-    $location = $address ? collect([$address->city, $address->state])->filter()->join(', ') : null;
+    $location = $manufacturer->publicLocation();
     $logoUrl = $manufacturer->logoUrl();
     $products = $manufacturer->products;
 @endphp
@@ -18,8 +17,8 @@
                 </h3>
                 <div class="sbc-mfg-featured__tags">
                     <span class="sbc-badge sbc-badge-verified"><i class="bi bi-patch-check"></i> Verified</span>
-                    @if($manufacturer->business_type)
-                        <span class="sbc-mfg-featured__tag">{{ $manufacturer->business_type }}</span>
+                    @if($manufacturer->businessTypeLabel())
+                        <span class="sbc-mfg-featured__tag">{{ $manufacturer->businessTypeLabel() }}</span>
                     @endif
                 </div>
             </div>
@@ -32,14 +31,14 @@
             @if($manufacturer->established_year)
                 <div><dt>Established</dt><dd><i class="bi bi-calendar3"></i> {{ $manufacturer->established_year }}</dd></div>
             @endif
-            <div><dt>Catalog</dt><dd><i class="bi bi-box-seam"></i> {{ number_format($manufacturer->products_count ?? 0) }} products</dd></div>
+            <div><dt>Catalog</dt><dd><i class="bi bi-box-seam"></i> {{ number_format($manufacturer->products_count ?? 0) }} {{ Str::plural('product', $manufacturer->products_count ?? 0) }}</dd></div>
             @if($manufacturer->employee_count)
-                <div><dt>Team</dt><dd><i class="bi bi-people"></i> {{ number_format($manufacturer->employee_count) }}+ employees</dd></div>
+                <div><dt>Team</dt><dd><i class="bi bi-people"></i> {{ number_format($manufacturer->employee_count) }} employees</dd></div>
             @endif
         </dl>
 
         <p class="sbc-mfg-featured__desc">
-            {{ Str::limit($manufacturer->business_description, 120) ?: 'Verified B2B manufacturer on Seller Buyer Club, ready for wholesale partnerships.' }}
+            {{ Str::limit($manufacturer->business_description, 120) ?: 'Verified manufacturer on Seller Buyer Club.' }}
         </p>
 
         <a href="{{ route('manufacturers.show', $manufacturer) }}" class="sbc-mfg-featured__cta">
@@ -63,10 +62,6 @@
                     @php
                         $imageUrl = $product->imageUrl();
                         $productInitials = strtoupper(substr($product->name, 0, 2));
-                        $priceRange = $product->priceRange();
-                        $priceLabel = $priceRange['min'] !== $priceRange['max']
-                            ? '₹'.number_format($priceRange['min'], 0).'–'.number_format($priceRange['max'], 0)
-                            : '₹'.number_format($product->startingPrice(), 0);
                     @endphp
                     <li>
                         <a href="{{ route('products.show', $product) }}" class="sbc-mfg-product-row">
@@ -81,11 +76,11 @@
                             <div class="sbc-mfg-product-row__main">
                                 <div class="sbc-mfg-product-row__top">
                                     <p class="sbc-mfg-product-row__name">{{ Str::limit($product->name, 36) }}</p>
-                                    <strong class="sbc-mfg-product-row__price">{{ $priceLabel }}</strong>
+                                    <strong class="sbc-mfg-product-row__price">{{ $product->priceLabel() }}</strong>
                                 </div>
                                 <p class="sbc-mfg-product-row__meta">
                                     @if($product->category){{ $product->category->name }}@endif
-                                    @if($product->moq) · MOQ {{ $product->moq }}@endif
+                                    · MOQ {{ $product->moqLabel() }}
                                 </p>
                             </div>
                         </a>

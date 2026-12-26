@@ -39,6 +39,8 @@ class CategoryAttributeStoreRequest extends FormRequest
             'is_required' => ['sometimes', 'boolean'],
             'is_filterable' => ['sometimes', 'boolean'],
             'is_variant' => ['sometimes', 'boolean'],
+            'applies_to_children' => ['sometimes', 'boolean'],
+            'unit' => ['nullable', 'string', 'max:20'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
             'options' => [$requiresOptions ? 'required' : 'nullable', 'array', $requiresOptions ? 'min:1' : ''],
@@ -49,7 +51,7 @@ class CategoryAttributeStoreRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['is_required', 'is_filterable', 'is_variant', 'is_active'] as $field) {
+        foreach (['is_required', 'is_filterable', 'is_variant', 'applies_to_children', 'is_active'] as $field) {
             if ($this->has($field)) {
                 $this->merge([
                     $field => filter_var($this->input($field), FILTER_VALIDATE_BOOLEAN),

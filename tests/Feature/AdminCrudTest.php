@@ -11,11 +11,12 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\BuildsCatalogue;
 use Tests\TestCase;
 
 class AdminCrudTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsCatalogue, RefreshDatabase;
 
     public function test_super_admin_can_complete_all_frontend_crud_flows(): void
     {
@@ -66,18 +67,9 @@ class AdminCrudTest extends TestCase
 
         $this->post(route('admin.manufacturers.store'), [
             'user_id' => $supplier->id,
-            'company_name' => 'SBC Electronics',
-            'contact_person_name' => 'Supplier User',
-            'phone' => '9876543210',
-            'email' => 'sales@sbc.test',
+            ...$this->completeSupplierData(['company_name' => 'SBC Electronics', 'email' => 'sales@sbc.test']),
             'approval_status' => 'approved',
-            'registered_address' => [
-                'address_line_1' => '12 Industrial Area',
-                'city' => 'Mumbai',
-                'state' => 'Maharashtra',
-                'country' => 'India',
-                'postal_code' => '400001',
-            ],
+            'registered_address' => $this->addressData(),
         ])->assertRedirect();
         $manufacturer = Manufacturer::where('company_slug', 'sbc-electronics')->firstOrFail();
 
@@ -115,7 +107,7 @@ class AdminCrudTest extends TestCase
             'sku' => 'TEST-HEADPHONE-1',
             'base_price' => 1200,
             'moq' => 2,
-            'status' => 'approved',
+            'status' => 'draft',
             'inventory' => ['stock_quantity' => 50, 'stock_status' => 'in_stock'],
             'pricing_tiers' => [['min_quantity' => 10, 'max_quantity' => 20, 'price' => 1100]],
         ])->assertRedirect();
@@ -129,7 +121,7 @@ class AdminCrudTest extends TestCase
             'sku' => $product->sku,
             'base_price' => 1250,
             'moq' => 2,
-            'status' => 'approved',
+            'status' => 'draft',
             'inventory' => ['stock_quantity' => 75, 'stock_status' => 'in_stock'],
         ])->assertRedirect(route('admin.products.show', $product));
         $this->assertDatabaseHas('products', ['id' => $product->id, 'name' => 'Updated Headphones']);

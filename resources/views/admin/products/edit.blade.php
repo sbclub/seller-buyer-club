@@ -13,7 +13,12 @@
             </div>
             <div class="card-footer bg-white text-end">
                 <a class="btn btn-light border" href="{{ route('admin.products.show', $product) }}">Cancel</a>
-                <button class="btn btn-primary">Save Changes</button>
+                @if(in_array($product->status, [\App\Enums\ProductStatus::Draft, \App\Enums\ProductStatus::Rejected], true))
+                    <button class="btn btn-outline-primary" name="status" value="draft">Save private draft</button>
+                    <button class="btn btn-primary" name="status" value="pending_approval">Send for approval</button>
+                @else
+                    <button class="btn btn-primary">Save Changes</button>
+                @endif
             </div>
         </div>
     </form>

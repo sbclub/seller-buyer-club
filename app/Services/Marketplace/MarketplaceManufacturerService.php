@@ -2,7 +2,6 @@
 
 namespace App\Services\Marketplace;
 
-use App\Enums\ManufacturerApprovalStatus;
 use App\Models\Category;
 use App\Models\Manufacturer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -13,13 +12,14 @@ class MarketplaceManufacturerService
   public function paginate(array $filters = [], int $perPage = 12): LengthAwarePaginator
   {
       $query = Manufacturer::query()
-          ->where('approval_status', ManufacturerApprovalStatus::Approved)
-          ->with(['addresses', 'socialLinks', 'documents'])
+          ->approved()
+          ->with(['addresses', 'documents'])
           ->withCount(['products' => fn ($q) => $q->approved()]);
 
       if ($search = trim((string) ($filters['search'] ?? ''))) {
           $query->where(function ($builder) use ($search) {
               $builder->where('company_name', 'like', "%{$search}%")
+                  ->orWhere('brand_name', 'like', "%{$search}%")
                   ->orWhere('business_type', 'like', "%{$search}%")
                   ->orWhere('business_description', 'like', "%{$search}%");
           });
@@ -30,7 +30,7 @@ class MarketplaceManufacturerService
       }
 
       if ($categoryId = $filters['category_id'] ?? null) {
-          $query->whereHas('products', fn ($q) => $q->approved()->where('category_id', $categoryId));
+          $query->whereHas('products', fn ($q) => $q->approved()->whereIn('category_id', Category::withDescendants($categoryId)));
       }
 
       if ($location = trim((string) ($filters['location'] ?? ''))) {
@@ -54,8 +54,8 @@ class MarketplaceManufacturerService
   {
       return Manufacturer::query()
           ->where('company_slug', $slug)
-          ->where('approval_status', ManufacturerApprovalStatus::Approved)
-          ->with(['addresses', 'socialLinks', 'documents'])
+          ->approved()
+          ->with(['addresses', 'documents'])
           ->withCount(['products' => fn ($q) => $q->approved()])
           ->firstOrFail();
   }
@@ -66,7 +66,7 @@ class MarketplaceManufacturerService
   public function businessTypes(): Collection
   {
       return Manufacturer::query()
-          ->where('approval_status', ManufacturerApprovalStatus::Approved)
+          ->approved()
           ->whereNotNull('business_type')
           ->distinct()
           ->orderBy('business_type')

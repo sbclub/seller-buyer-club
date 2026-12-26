@@ -4,16 +4,18 @@ namespace App\Services\Marketplace;
 
 use App\Enums\ContactMessageStatus;
 use App\Models\ContactMessage;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class ContactMessageService
 {
+    public function __construct(private readonly CustomerSubmissionService $submissions) {}
+
     public function create(array $data): ContactMessage
     {
-        return DB::transaction(function () use ($data) {
-            return ContactMessage::query()->create([
-                'reference_number' => $this->generateReferenceNumber(),
+        $message = $this->submissions->store(
+            ContactMessage::class,
+            'reference_number',
+            'CNT',
+            [
                 'inquiry_type' => $data['inquiry_type'],
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -21,16 +23,20 @@ class ContactMessageService
                 'subject' => $data['subject'],
                 'message' => $data['message'],
                 'status' => ContactMessageStatus::Open,
-            ]);
-        });
-    }
+            ],
+            $data['submission_token'] ?? null,
+            ['email', 'subject', 'message'],
+        );
 
-    private function generateReferenceNumber(): string
-    {
-        do {
-            $number = 'CNT-'.now()->format('ymd').'-'.Str::upper(Str::random(5));
-        } while (ContactMessage::query()->where('reference_number', $number)->exists());
+        $this->submissions->confirm(
+            $message,
+            $message->email,
+            'message',
+            $message->reference_number,
+            ['Subject' => $message->subject],
+            route('admin.contact-messages.show', $message),
+        );
 
-        return $number;
+        return $message;
     }
 }

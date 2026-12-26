@@ -7,8 +7,8 @@
     <p>List your products, reach wholesale buyers across India, and grow your B2B business on a trusted marketplace.</p>
     <ul class="sbc-auth-benefits">
         <li><i class="bi bi-building-check"></i> Free manufacturer profile with document verification</li>
-        <li><i class="bi bi-tags-fill"></i> Showcase products with MOQ-based pricing tiers</li>
-        <li><i class="bi bi-people-fill"></i> Connect with serious wholesale buyers nationwide</li>
+        <li><i class="bi bi-tags-fill"></i> Show products with minimum quantities and volume pricing</li>
+        <li><i class="bi bi-people-fill"></i> SBC brings you checked bulk requests</li>
         <li><i class="bi bi-graph-up-arrow"></i> Admin-approved listings for quality assurance</li>
     </ul>
 @endsection
@@ -26,7 +26,7 @@
     // Which step each field lives on, so a failed submit reopens the first step with an error.
     $stepFields = [
         1 => ['contact_person_name', 'email', 'phone', 'alternate_phone', 'whatsapp_number', 'password'],
-        2 => ['company_name', 'brand_name', 'brand_logo', 'business_type', 'gst_number', 'pan_number', 'aadhar_number', 'trademark_certificate_number', 'msme_registration_number', 'employee_count', 'established_year', 'is_product_customizable'],
+        2 => ['company_name', 'brand_name', 'is_unbranded', 'brand_logo', 'business_type', 'gst_number', 'pan_number', 'aadhar_number', 'trademark_certificate_number', 'msme_registration_number', 'employee_count', 'established_year', 'is_product_customizable'],
         3 => ['registered_address.*', 'factory_address.*', 'nature_of_products', 'manufacturing_location', 'selling_on_other_platforms', 'terms_accepted', 'declaration_accepted'],
     ];
     $initialStep = collect($stepFields)
@@ -34,8 +34,8 @@
         ->keys()
         ->first() ?? 1;
 
-    $phonePattern = '\+?[\s\-\(\)\.]*(?:[0-9][\s\-\(\)\.]*){10,15}';
-    $phoneHint = '10 to 15 digits, optionally starting with + (e.g. 9876543210 or +919876543210).';
+    $phonePattern = \App\Rules\PhoneNumber::HTML_PATTERN;
+    $phoneHint = \App\Rules\PhoneNumber::HINT;
     $termsAlreadyAccepted = (bool) old('terms_accepted');
 @endphp
 
@@ -148,10 +148,14 @@
                 </div>
 
                 <div class="row g-3">
-                    <div class="col-md-6" data-field-group>
-                        <label class="form-label" for="brand_name">Brand Name (If applicable) <span class="text-danger">*</span></label>
-                        <input class="form-control @error('brand_name') is-invalid @enderror" id="brand_name" name="brand_name" value="{{ old('brand_name') }}" maxlength="255" required>
+                    <div class="col-md-6" data-field-group x-data="{ unbranded: @js((bool) old('is_unbranded')) }">
+                        <label class="form-label" for="brand_name">Brand Name <span class="text-danger" x-show="!unbranded">*</span></label>
+                        <input class="form-control @error('brand_name') is-invalid @enderror" id="brand_name" name="brand_name" value="{{ old('brand_name') }}" maxlength="255" :required="!unbranded" :disabled="unbranded">
                         @error('brand_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="is_unbranded" name="is_unbranded" value="1" x-model="unbranded">
+                            <label class="form-check-label" for="is_unbranded">Unbranded – we sell without a brand name</label>
+                        </div>
                     </div>
                     <div class="col-md-6" data-field-group>
                         <label class="form-label" for="brand_logo">Brand Logo <span class="text-muted small">(Optional)</span></label>

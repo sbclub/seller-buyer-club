@@ -6,6 +6,12 @@
     <x-admin.page-header :title="$buyer->company_name" description="Buyer profile, contacts, addresses, and activity.">
         <x-slot:actions>
             @can('update', $buyer)
+                @if($buyer->user && $buyer->user->email_verified_at === null)
+                    <form method="POST" action="{{ route('admin.buyers.invite', $buyer) }}" onsubmit="return confirm('Email an activation link to {{ e($buyer->user->email) }}?')">
+                        @csrf
+                        <button class="btn btn-outline-secondary">Send activation invitation</button>
+                    </form>
+                @endif
                 <a class="btn btn-outline-primary" href="{{ route('admin.buyers.edit', $buyer) }}">Edit</a>
             @endcan
         </x-slot:actions>
@@ -76,7 +82,7 @@
             <x-admin.form-card title="Company Profile">
                 <dl class="row mb-0">
                     <dt class="col-sm-3">Linked User</dt>
-                    <dd class="col-sm-9">{{ $buyer->user->name }} ({{ $buyer->user->email }})</dd>
+                    <dd class="col-sm-9">{{ $buyer->user ? "{$buyer->user->name} ({$buyer->user->email})" : 'Deleted account' }}</dd>
                     <dt class="col-sm-3">Business Type</dt>
                     <dd class="col-sm-9">{{ $buyer->business_type ?: '—' }}</dd>
                     <dt class="col-sm-3">GST / PAN</dt>

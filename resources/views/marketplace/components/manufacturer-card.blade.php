@@ -1,6 +1,5 @@
 @php
-    $address = $manufacturer->registeredAddress ?? $manufacturer->addresses->first();
-    $location = $address ? collect([$address->city, $address->state])->filter()->join(', ') : null;
+    $location = $manufacturer->publicLocation();
     $logoUrl = $manufacturer->logoUrl();
     $bannerUrl = $manufacturer->bannerUrl() ?: $manufacturer->defaultBannerUrl();
 @endphp
@@ -19,8 +18,8 @@
             </h3>
             <span class="sbc-badge sbc-badge-verified"><i class="bi bi-patch-check"></i> Verified</span>
         </div>
-        @if($manufacturer->business_type)
-            <span class="sbc-badge mb-2">{{ $manufacturer->business_type }}</span>
+        @if($manufacturer->businessTypeLabel())
+            <span class="sbc-badge mb-2">{{ $manufacturer->businessTypeLabel() }}</span>
         @endif
         @if($location)
             <div class="sbc-card-meta mb-2"><i class="bi bi-geo-alt me-1"></i>{{ $location }}</div>
@@ -30,7 +29,7 @@
         </p>
         <div class="d-flex justify-content-between align-items-center mt-auto">
             <span class="sbc-card-meta">
-                <i class="bi bi-box-seam me-1"></i>{{ $manufacturer->products_count ?? 0 }} products
+                <i class="bi bi-box-seam me-1"></i>{{ $manufacturer->products_count ?? 0 }} {{ Str::plural('product', $manufacturer->products_count ?? 0) }}
             </span>
             <a href="{{ route('manufacturers.show', $manufacturer) }}" class="btn btn-sm btn-sbc-primary">View Profile</a>
         </div>

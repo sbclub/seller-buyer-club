@@ -71,18 +71,52 @@ class Category extends Model
     public function getDescendantIds(): array
     {
         $ids = [];
+        $level = [$this->getKey()];
 
-        foreach ($this->children()->pluck('id') as $childId) {
-            $ids[] = $childId;
-
-            $child = static::query()->find($childId);
-
-            if ($child) {
-                $ids = array_merge($ids, $child->getDescendantIds());
-            }
+        while ($level !== []) {
+            $level = static::query()->whereIn('parent_id', $level)->pluck('id')->all();
+            $ids = array_merge($ids, $level);
         }
 
         return $ids;
+    }
+
+    /**
+     * A sport together with everything filed under it, so "Cricket" also finds bats.
+     *
+     * @return list<string>
+     */
+    public static function withDescendants(string $categoryId): array
+    {
+        $category = static::query()->find($categoryId);
+
+        return $category ? [$category->getKey(), ...$category->getDescendantIds()] : [$categoryId];
+    }
+
+    /**
+     * Products guests can see in each category, with child categories added to their parents.
+     *
+     * @return array<string, int>
+     */
+    public static function publicProductCounts(): array
+    {
+        $direct = Product::query()
+            ->publiclyVisible()
+            ->whereNotNull('category_id')
+            ->selectRaw('category_id, count(*) as total')
+            ->groupBy('category_id')
+            ->pluck('total', 'category_id');
+
+        $parents = static::query()->pluck('parent_id', 'id');
+        $counts = $parents->map(fn () => 0)->all();
+
+        foreach ($direct as $categoryId => $total) {
+            for ($id = $categoryId; $id !== null && isset($counts[$id]); $id = $parents[$id]) {
+                $counts[$id] += (int) $total;
+            }
+        }
+
+        return $counts;
     }
 
     /**

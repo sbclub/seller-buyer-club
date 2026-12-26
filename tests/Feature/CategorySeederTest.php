@@ -54,6 +54,10 @@ class CategorySeederTest extends TestCase
             'Gym',
             'Yoga',
             'Outdoor',
+            'Badminton',
         ], $mainCategoryNames);
+
+        $badminton = Category::query()->where('slug', 'badminton')->firstOrFail();
+        $this->assertTrue(Category::query()->where('parent_id', $badminton->id)->where('name', 'Shuttlecocks')->exists());
     }
 }

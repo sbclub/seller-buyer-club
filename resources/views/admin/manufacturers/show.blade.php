@@ -6,10 +6,30 @@
     <x-admin.page-header :title="$manufacturer->company_name" description="Manufacturer profile, documents, products, and activity.">
         <x-slot:actions>
             @can('update', $manufacturer)
+                @if($manufacturer->user?->email_verified_at === null)
+                    <form method="POST" action="{{ route('admin.manufacturers.invite', $manufacturer) }}" onsubmit="return confirm('Email an activation link to {{ e($manufacturer->user?->email ?? $manufacturer->email ?? 'this supplier') }}?')">
+                        @csrf
+                        <button class="btn btn-outline-secondary" @disabled(blank($manufacturer->user?->email ?? $manufacturer->email)) title="{{ blank($manufacturer->user?->email ?? $manufacturer->email) ? 'Add an email address first' : '' }}">{{ $manufacturer->invitation_sent_at ? 'Send invitation again' : 'Send activation invitation' }}</button>
+                    </form>
+                @endif
                 <a class="btn btn-outline-primary" href="{{ route('admin.manufacturers.edit', $manufacturer) }}">Edit</a>
             @endcan
         </x-slot:actions>
     </x-admin.page-header>
+
+    @if($manufacturer->isDraft())
+        <div class="alert alert-info">This is a private draft. It is not on the marketplace and {{ $manufacturer->invitation_sent_at ? 'an invitation was sent on '.$manufacturer->invitation_sent_at->timezone(config('app.display_timezone'))->format('d M Y') : 'no invitation has been sent' }}.</div>
+    @endif
+
+    @if($missingFields !== [] && ! $manufacturer->isApproved())
+        <div class="alert alert-warning">
+            <strong>Needed before approval:</strong> {{ implode(', ', $missingFields) }}.
+        </div>
+    @endif
+
+    @if($manufacturer->intake_notes)
+        <div class="alert alert-secondary"><strong>Intake notes (staff only)</strong><div style="white-space:pre-line">{{ $manufacturer->intake_notes }}</div></div>
+    @endif
 
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body d-flex align-items-center gap-4 flex-wrap">
@@ -81,7 +101,9 @@
                     <div class="col-md-4">
                         <label class="form-label">Status</label>
                         <select name="approval_status" class="form-select" required>
+                            @if($manufacturer->isDraft())<option value="">Choose the next status</option>@endif
                             @foreach($statuses as $statusOption)
+                                @continue($statusOption === \App\Enums\ManufacturerApprovalStatus::Draft)
                                 <option value="{{ $statusOption->value }}" @selected($manufacturer->approval_status === $statusOption)>{{ $statusOption->label() }}</option>
                             @endforeach
                         </select>
@@ -103,19 +125,21 @@
             <x-admin.form-card title="Profile">
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Contact Person</dt>
-                    <dd class="col-sm-8">{{ $manufacturer->contact_person_name }} @if($manufacturer->contact_person_designation)<span class="text-muted">({{ $manufacturer->contact_person_designation }})</span>@endif</dd>
+                    <dd class="col-sm-8">{{ $manufacturer->contact_person_name ?: '—' }} @if($manufacturer->contact_person_designation)<span class="text-muted">({{ $manufacturer->contact_person_designation }})</span>@endif</dd>
+                    <dt class="col-sm-4">Owner</dt>
+                    <dd class="col-sm-8">{{ $manufacturer->owner_name ?: '—' }}</dd>
                     <dt class="col-sm-4">Linked User</dt>
-                    <dd class="col-sm-8">{{ $manufacturer->user?->name }} — {{ $manufacturer->user?->email }}</dd>
+                    <dd class="col-sm-8">@if($manufacturer->user){{ $manufacturer->user->name }} — {{ $manufacturer->user->email }} <span class="text-muted">({{ $manufacturer->user->email_verified_at ? 'email confirmed' : 'email not confirmed yet' }})</span>@else No login account yet @endif</dd>
                     <dt class="col-sm-4">Email / Phone</dt>
-                    <dd class="col-sm-8">{{ $manufacturer->email }} · {{ $manufacturer->phone }}</dd>
+                    <dd class="col-sm-8">{{ $manufacturer->email ?: '—' }} · {{ $manufacturer->phone ?: '—' }}</dd>
                     <dt class="col-sm-4">Alternate / WhatsApp</dt>
                     <dd class="col-sm-8">{{ $manufacturer->alternate_phone ?: '—' }} / {{ $manufacturer->whatsapp_number ?: '—' }}</dd>
                     <dt class="col-sm-4">Brand</dt>
-                    <dd class="col-sm-8">{{ $manufacturer->brand_name ?: '—' }}</dd>
+                    <dd class="col-sm-8">{{ $manufacturer->brandLabel() ?: '—' }}</dd>
                     <dt class="col-sm-4">Website</dt>
                     <dd class="col-sm-8">@if($manufacturer->website)<a href="{{ $manufacturer->website }}" target="_blank">{{ $manufacturer->website }}</a>@else — @endif</dd>
                     <dt class="col-sm-4">Business Type</dt>
-                    <dd class="col-sm-8">{{ $manufacturer->business_type ?: '—' }}</dd>
+                    <dd class="col-sm-8">{{ $manufacturer->businessTypeLabel() ?: '—' }}</dd>
                     <dt class="col-sm-4">GST / PAN</dt>
                     <dd class="col-sm-8">{{ $manufacturer->gst_number ?: '—' }} / {{ $manufacturer->pan_number ?: '—' }}</dd>
                     <dt class="col-sm-4">Aadhar</dt>
@@ -134,42 +158,23 @@
                     <dt class="col-sm-4">Manufacturing Location</dt>
                     <dd class="col-sm-8">{{ $manufacturer->manufacturing_location ?: '—' }}</dd>
                     <dt class="col-sm-4">Product Customizable</dt>
-                    <dd class="col-sm-8">{{ $manufacturer->is_product_customizable ? 'Yes' : 'No' }}</dd>
+                    <dd class="col-sm-8">{{ match($manufacturer->is_product_customizable) { true => 'Yes', false => 'No', default => 'Not confirmed' } }}</dd>
                     <dt class="col-sm-4">Other Platforms</dt>
-                    <dd class="col-sm-8">{{ $manufacturer->selling_on_other_platforms ? 'Yes' : 'No' }}</dd>
+                    <dd class="col-sm-8">{{ match($manufacturer->selling_on_other_platforms) { true => 'Yes', false => 'No', default => 'Not confirmed' } }}</dd>
                     <dt class="col-sm-4">Established / Employees</dt>
                     <dd class="col-sm-8">{{ $manufacturer->established_year ?: '—' }} / {{ $manufacturer->employee_count ?: '—' }}</dd>
                 </dl>
             </x-admin.form-card>
 
             <x-admin.form-card title="Addresses">
-                <div class="row">
-                    <div class="col-md-6">
-                        <h6 class="fw-semibold">Registered Address</h6>
-                        @if($manufacturer->registeredAddress)
-                            <p class="mb-0 small">
-                                {{ $manufacturer->registeredAddress->address_line_1 }}<br>
-                                @if($manufacturer->registeredAddress->address_line_2){{ $manufacturer->registeredAddress->address_line_2 }}<br>@endif
-                                {{ $manufacturer->registeredAddress->city }}, {{ $manufacturer->registeredAddress->state }} {{ $manufacturer->registeredAddress->postal_code }}<br>
-                                {{ $manufacturer->registeredAddress->country }}
-                            </p>
-                        @else
-                            <p class="text-muted mb-0">Not provided.</p>
-                        @endif
-                    </div>
-                    <div class="col-md-6">
-                        <h6 class="fw-semibold">Factory Address</h6>
-                        @if($manufacturer->factoryAddress)
-                            <p class="mb-0 small">
-                                {{ $manufacturer->factoryAddress->address_line_1 }}<br>
-                                @if($manufacturer->factoryAddress->address_line_2){{ $manufacturer->factoryAddress->address_line_2 }}<br>@endif
-                                {{ $manufacturer->factoryAddress->city }}, {{ $manufacturer->factoryAddress->state }} {{ $manufacturer->factoryAddress->postal_code }}<br>
-                                {{ $manufacturer->factoryAddress->country }}
-                            </p>
-                        @else
-                            <p class="text-muted mb-0">Not provided.</p>
-                        @endif
-                    </div>
+                <div class="row g-3">
+                    @foreach(['registered' => 'Registered Address', 'operating' => 'Operating Address', 'factory' => 'Factory Address'] as $type => $label)
+                        @php $address = $manufacturer->addresses->firstWhere('type', $type); @endphp
+                        <div class="col-md-4">
+                            <h6 class="fw-semibold">{{ $label }}</h6>
+                            <p class="mb-0 small {{ $address ? '' : 'text-muted' }}">{{ $address ? collect([$address->address_line_1, $address->address_line_2, $address->city, $address->state, $address->postal_code, $address->country])->filter()->join(', ') : 'Not provided.' }}</p>
+                        </div>
+                    @endforeach
                 </div>
             </x-admin.form-card>
 
@@ -186,7 +191,7 @@
                                         <td>{{ str($document->document_type)->replace('_', ' ')->headline() }}</td>
                                         <td>{{ $document->original_file_name }}</td>
                                         <td><span class="badge text-bg-light border">{{ str($document->verification_status)->headline() }}</span></td>
-                                        <td class="text-end"><a href="{{ storage_public_url($document->file_path) }}" target="_blank" class="btn btn-sm btn-outline-secondary">View</a></td>
+                                        <td class="text-end"><a href="{{ $document->viewUrl() }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">View</a></td>
                                     </tr>
                                 @endforeach
                             </tbody>

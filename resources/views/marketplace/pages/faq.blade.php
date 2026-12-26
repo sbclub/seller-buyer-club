@@ -40,7 +40,7 @@
             </div>
             <div class="sbc-page-faq-item">
                 <strong>5. How do I place an order?</strong>
-                <p>Buyers can place orders by selecting a verified manufacturer through SBC or by assigning sourcing responsibility entirely to SBC. All order details and specifications are managed through SBC’s official communication channels.</p>
+                <p>Send a <a href="{{ route('quote.create') }}">Request a Quote</a> or an inquiry from a product page. You may name a verified manufacturer or leave the choice to SBC. The SBC team then confirms the price, specifications and payment with you through its official channels. Orders are not placed or paid for on this website.</p>
             </div>
             <div class="sbc-page-faq-item">
                 <strong>6. Are buyers allowed to contact manufacturers directly?</strong>
@@ -64,7 +64,7 @@
             </div>
             <div class="sbc-page-faq-item">
                 <strong>11. Are returns or exchanges allowed?</strong>
-                <p>Returns and exchanges are limited and governed strictly by SBC’s Return &amp; Exchange Policy. Change-of-mind or preference-based returns are not permitted in bulk/B2B trade.</p>
+                <p>Returns and exchanges are limited and governed strictly by SBC’s <a href="{{ route('pages.return-exchange') }}">Return &amp; Exchange Policy</a>. Report a problem within {{ config('sbc.returns.report_window_hours') }} hours of delivery. Change-of-mind or preference-based returns are not permitted in bulk/B2B trade.</p>
             </div>
 
             <h2>Manufacturer (Seller) FAQs</h2>
@@ -118,7 +118,7 @@
             </div>
             <div class="sbc-page-faq-item">
                 <strong>23. How can I contact SBC for support?</strong>
-                <p>Buyers and manufacturers can contact SBC through official communication channels listed on the website. SBC does not entertain support requests through unofficial or third-party sources.</p>
+                <p>Use the phone number, email addresses or form on the <a href="{{ route('pages.contact') }}">Contact page</a>. It lists each team and its hours. SBC does not entertain support requests through unofficial or third-party sources.</p>
             </div>
 
             <h2>Final Note</h2>

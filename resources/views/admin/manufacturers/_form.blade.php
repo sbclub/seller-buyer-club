@@ -15,8 +15,15 @@
         ->all();
 
     // Client-side format checks; the server applies the same rules (see ManufacturerValidation).
-    $phonePattern = '\+?[\s\-\(\)\.]*(?:[0-9][\s\-\(\)\.]*){10,15}';
-    $phoneHint = '10 to 15 digits, optionally starting with + (e.g. 9876543210 or +919876543210).';
+    $phonePattern = \App\Rules\PhoneNumber::HTML_PATTERN;
+    $phoneHint = \App\Rules\PhoneNumber::HINT.' A number made of zeroes cannot be used.';
+    $operating = old('operating_address', $manufacturer->operatingAddress?->only([
+        'address_line_1', 'address_line_2', 'city', 'state', 'country', 'postal_code',
+    ]) ?? []);
+    // A private draft has no login yet; the supplier sets a password through the invitation.
+    $isDraft = $manufacturer->exists && $manufacturer->isDraft();
+    $hasLogin = ! $manufacturer->exists || $manufacturer->user_id !== null;
+    $statusOptions = collect($statuses)->reject(fn ($status) => $status === \App\Enums\ManufacturerApprovalStatus::Draft);
 @endphp
 
 <x-admin.tab-navigation :validate="true" :tabs="[
@@ -28,13 +35,18 @@
     'status' => 'Status',
 ]">
     <div class="tab-pane fade show active" id="basic" role="tabpanel">
-        @if($manufacturer->exists)
+        @if($manufacturer->user_id)
             <input type="hidden" name="user_id" value="{{ $manufacturer->user_id }}">
         @endif
-        <input type="hidden" name="manage_user_account" value="1">
+        @if($hasLogin)
+            <input type="hidden" name="manage_user_account" value="1">
+        @endif
 
-        <x-admin.form-card title="Manufacturer Login Account" description="{{ $manufacturer->exists ? 'Update the manufacturer login details or set a new password.' : 'Create the manufacturer account used to sign in from the public login page.' }}">
+        <x-admin.form-card title="Contact & Login" :description="! $hasLogin ? 'This supplier has no login yet. Send an activation invitation from the supplier page when they are ready.' : ($manufacturer->exists ? 'Update the manufacturer login details or set a new password.' : 'These details create the login account. For a private draft no account is created and the password can stay empty.')">
             <div class="row g-3">
+                <div class="col-md-6">
+                    <x-admin.input name="owner_name" label="Owner Name (optional)" :value="$manufacturer->owner_name" help="Fill this in only when the owner is a different person from the contact." />
+                </div>
                 <div class="col-md-6">
                     <x-admin.input name="contact_person_name" label="Contact Person Name" :value="$manufacturer->contact_person_name" required="true" />
                 </div>
@@ -53,25 +65,35 @@
                 <div class="col-md-6">
                     <x-admin.input name="contact_person_designation" label="Designation (optional)" :value="$manufacturer->contact_person_designation" />
                 </div>
+                @if($hasLogin)
                 <div class="col-md-6">
                     <x-admin.input name="password" label="{{ $manufacturer->exists ? 'New Password (optional)' : 'Password' }}" type="password" :required="!$manufacturer->exists" help="Minimum 8 characters. On edit, leave blank to keep the existing password." />
                 </div>
                 <div class="col-md-6">
                     <x-admin.input name="password_confirmation" label="Confirm Password" type="password" :required="!$manufacturer->exists" data-match="password" data-msg-match="The password and confirm password fields do not match." />
                 </div>
+                @endif
             </div>
         </x-admin.form-card>
 
         <x-admin.form-card title="Company Profile" description="The same company and brand information collected during frontend registration.">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <x-admin.input name="company_name" label="Company Name" :value="$manufacturer->company_name" required="true" />
+                    <x-admin.input name="company_name" label="Company Name" :value="$manufacturer->company_name" required="true" data-required-for-draft="" />
                 </div>
                 <div class="col-md-6">
                     <x-admin.input name="company_slug" label="Company Slug" :value="$manufacturer->company_slug" help="Leave blank to auto-generate." />
                 </div>
-                <div class="col-md-6">
-                    <x-admin.input name="brand_name" label="Brand Name" :value="$manufacturer->brand_name" :required="!$manufacturer->exists" />
+                <div class="col-md-6" x-data="{ unbranded: @js((bool) old('is_unbranded', $manufacturer->is_unbranded)) }">
+                    <div class="form-group mb-3">
+                        <label for="brand_name" class="form-label fw-medium text-dark">Brand Name @unless($manufacturer->exists)<span class="text-danger" x-show="!unbranded">*</span>@endunless</label>
+                        <input type="text" id="brand_name" name="brand_name" @class(['form-control', 'is-invalid' => $errors->has('brand_name')]) value="{{ old('brand_name', $manufacturer->brand_name) }}" maxlength="255" :disabled="unbranded" @unless($manufacturer->exists) :required="!unbranded" @endunless>
+                        @error('brand_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="is_unbranded" name="is_unbranded" value="1" x-model="unbranded">
+                            <label class="form-check-label" for="is_unbranded">Unbranded – products are sold without a brand name</label>
+                        </div>
+                    </div>
                 </div>
                 <div class="col-md-6">
                     <x-admin.select name="business_type" label="Business Type" :selected="$manufacturer->business_type" :required="!$manufacturer->exists">
@@ -111,7 +133,18 @@
             </div>
         </x-admin.form-card>
 
-        <x-admin.form-card title="Factory Address" description="Manufacturing or production facility location.">
+        <x-admin.form-card title="Operating Address (optional)" description="Office or showroom, when it differs from the registered address.">
+            <div class="row g-3">
+                <div class="col-12"><x-admin.input name="operating_address[address_line_1]" label="Address Line 1" :value="$operating['address_line_1'] ?? ''" /></div>
+                <div class="col-12"><x-admin.input name="operating_address[address_line_2]" label="Address Line 2" :value="$operating['address_line_2'] ?? ''" /></div>
+                <div class="col-md-4"><x-admin.input name="operating_address[city]" label="City" :value="$operating['city'] ?? ''" /></div>
+                <div class="col-md-4"><x-admin.input name="operating_address[state]" label="State" :value="$operating['state'] ?? ''" /></div>
+                <div class="col-md-4"><x-admin.input name="operating_address[postal_code]" label="Postal Code" :value="$operating['postal_code'] ?? ''" /></div>
+                <div class="col-md-6"><x-admin.input name="operating_address[country]" label="Country" :value="$operating['country'] ?? ''" /></div>
+            </div>
+        </x-admin.form-card>
+
+        <x-admin.form-card title="Factory Address (optional)" description="Manufacturing or production facility location.">
             <div class="row g-3">
                 <div class="col-12"><x-admin.input name="factory_address[address_line_1]" label="Address Line 1" :value="$factory['address_line_1'] ?? ''" /></div>
                 <div class="col-12"><x-admin.input name="factory_address[address_line_2]" label="Address Line 2" :value="$factory['address_line_2'] ?? ''" /></div>
@@ -139,7 +172,7 @@
 
                 <div class="col-md-6" data-field-group>
                     <label class="form-label fw-medium text-dark d-block">Is the Product Customizable? @unless($manufacturer->exists)<span class="text-danger">*</span>@endunless</label>
-                    @php $customizable = old('is_product_customizable', $manufacturer->exists ? (int) $manufacturer->is_product_customizable : null); @endphp
+                    @php $customizable = old('is_product_customizable', $manufacturer->is_product_customizable === null ? null : (int) $manufacturer->is_product_customizable); @endphp
                     <div class="d-flex gap-4 pt-2">
                         <label class="form-check"><input @class(['form-check-input', 'is-invalid' => $errors->has('is_product_customizable')]) type="radio" name="is_product_customizable" value="1" @checked((string) $customizable === '1') @required(!$manufacturer->exists) data-msg-required="Please choose whether the products are customizable."> Yes</label>
                         <label class="form-check"><input @class(['form-check-input', 'is-invalid' => $errors->has('is_product_customizable')]) type="radio" name="is_product_customizable" value="0" @checked((string) $customizable === '0') @required(!$manufacturer->exists)> No</label>
@@ -148,7 +181,7 @@
                 </div>
                 <div class="col-md-6" data-field-group>
                     <label class="form-label fw-medium text-dark d-block">Selling on Other Platforms? @unless($manufacturer->exists)<span class="text-danger">*</span>@endunless</label>
-                    @php $sellingElsewhere = old('selling_on_other_platforms', $manufacturer->exists ? (int) $manufacturer->selling_on_other_platforms : null); @endphp
+                    @php $sellingElsewhere = old('selling_on_other_platforms', $manufacturer->selling_on_other_platforms === null ? null : (int) $manufacturer->selling_on_other_platforms); @endphp
                     <div class="d-flex gap-4 pt-2">
                         <label class="form-check"><input @class(['form-check-input', 'is-invalid' => $errors->has('selling_on_other_platforms')]) type="radio" name="selling_on_other_platforms" value="1" @checked((string) $sellingElsewhere === '1') @required(!$manufacturer->exists) data-msg-required="Please choose whether the manufacturer sells on other platforms."> Yes</label>
                         <label class="form-check"><input @class(['form-check-input', 'is-invalid' => $errors->has('selling_on_other_platforms')]) type="radio" name="selling_on_other_platforms" value="0" @checked((string) $sellingElsewhere === '0') @required(!$manufacturer->exists)> No</label>
@@ -176,7 +209,7 @@
                     @foreach($manufacturer->documents as $document)
                         <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                             <span>{{ str($document->document_type)->replace('_', ' ')->headline() }} — {{ $document->original_file_name }}</span>
-                            <a href="{{ storage_public_url($document->file_path) }}" target="_blank" class="btn btn-sm btn-outline-secondary">View</a>
+                            <a href="{{ $document->viewUrl() }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">View</a>
                         </li>
                     @endforeach
                 </ul>
@@ -212,12 +245,13 @@
     </div>
 
     <div class="tab-pane fade" id="status" role="tabpanel">
-        <x-admin.form-card title="Approval Status">
+        <x-admin.form-card title="Approval Status" :description="$isDraft || ! $manufacturer->exists ? 'Used by the main save button. “Save as private draft” ignores this choice and keeps the supplier private.' : null">
             <div class="row g-3">
+                @php $currentStatus = old('approval_status', $isDraft || ! $manufacturer->exists ? 'pending' : $manufacturer->approval_status->value); @endphp
                 <div class="col-md-6">
-                    <x-admin.select name="approval_status" label="Status" :selected="old('approval_status', $manufacturer->approval_status?->value ?? 'pending')">
-                        @foreach($statuses as $status)
-                            <option value="{{ $status->value }}" @selected(old('approval_status', $manufacturer->approval_status?->value ?? 'pending') === $status->value)>{{ $status->label() }}</option>
+                    <x-admin.select name="approval_status" label="Status" :selected="$currentStatus" :placeholder="null">
+                        @foreach($statusOptions as $status)
+                            <option value="{{ $status->value }}" @selected($currentStatus === $status->value)>{{ $status->label() }}</option>
                         @endforeach
                     </x-admin.select>
                 </div>
@@ -226,6 +260,9 @@
                 </div>
                 <div class="col-12">
                     <x-admin.textarea name="rejection_reason" label="Rejection Reason" :value="$manufacturer->rejection_reason" rows="3" />
+                </div>
+                <div class="col-12">
+                    <x-admin.textarea name="intake_notes" label="Intake Notes (staff only)" :value="$manufacturer->intake_notes" rows="3" help="Open questions from the intake sheet. Never shown to the supplier or on the marketplace." />
                 </div>
             </div>
         </x-admin.form-card>

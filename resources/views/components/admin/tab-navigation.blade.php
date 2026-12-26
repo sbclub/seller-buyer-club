@@ -124,7 +124,8 @@
 
                         form.addEventListener('submit', function (event) {
                             hasServerErrors = false;
-                            var invalid = V.validate(form);
+                            var isDraft = !!(event.submitter && event.submitter.hasAttribute('data-save-draft'));
+                            var invalid = V.validate(form, { allowEmpty: isDraft });
                             refresh();
 
                             if (invalid.length === 0) return;

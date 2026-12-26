@@ -18,6 +18,15 @@ class ProductInventory extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'stock_quantity' => 'integer',
+            'lead_time_days' => 'integer',
+            'manufacturing_time_days' => 'integer',
+        ];
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

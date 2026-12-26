@@ -1,8 +1,7 @@
 /* Home page — SBC mockup hero design */
 .sbc-home-hero {
     position: relative;
-    min-height: calc(100vh - var(--sbc-nav-height));
-    min-height: calc(100dvh - var(--sbc-nav-height));
+    min-height: min(calc(100vh - var(--sbc-nav-height)), 760px);
     display: flex;
     align-items: center;
     padding: 3rem 0 4rem;
@@ -13,7 +12,7 @@
 .sbc-home-hero-visual {
     position: absolute;
     inset: 0;
-    background: url('../images/hero-sbc-home.png') right center / cover no-repeat;
+    background: url('../images/sports/workshop.svg') right center / cover no-repeat;
     opacity: 1;
     z-index: 0;
 }
@@ -262,171 +261,35 @@
 /* Legacy hero aliases — kept for other pages referencing home.css */
 .sbc-hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2.5rem; }
 
-/* Platform stats — Alibaba-inspired trust bar */
-.sbc-stats-alibaba {
+/* Live counts */
+.sbc-live-stats {
     position: relative;
     z-index: 5;
-    margin-top: -2.75rem;
+    margin-top: -2rem;
 }
 
-.sbc-stats-alibaba__band {
-    background: #fff;
-    border: 1px solid #e8e8e8;
-    border-radius: 4px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-}
-
-.sbc-stats-alibaba__inner {
+.sbc-live-stats__band {
     display: flex;
-    align-items: stretch;
-    min-height: 118px;
-}
-
-.sbc-stats-alibaba__item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    flex-wrap: wrap;
     justify-content: center;
-    text-align: center;
-    padding: 1.35rem 1rem;
-    transition: background 0.25s;
+    gap: 0.5rem 3rem;
+    padding: 1.25rem 1.5rem;
+    background: #fff;
+    border: 1px solid var(--sbc-border);
+    border-radius: var(--sbc-radius);
+    box-shadow: var(--sbc-shadow);
 }
 
-.sbc-stats-alibaba__item:hover {
-    background: #fafafa;
-}
-
-.sbc-stats-alibaba__badge {
+.sbc-live-stats__item {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    margin-bottom: 0.55rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: #666;
-    line-height: 1;
+    gap: 0.6rem;
+    color: var(--sbc-text);
+    text-decoration: none;
 }
-
-.sbc-stats-alibaba__badge i {
-    font-size: 0.95rem;
-    color: #999;
-}
-
-.sbc-stats-alibaba__badge--verified {
-    padding: 0.2rem 0.55rem;
-    border-radius: 3px;
-    background: #e8f4fd;
-    color: #0066cc;
-    border: 1px solid #b3d9f2;
-}
-
-.sbc-stats-alibaba__badge--verified i {
-    color: #0066cc;
-    font-size: 0.85rem;
-}
-
-.sbc-stats-alibaba__metric {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.1rem;
-    margin-bottom: 0.35rem;
-    line-height: 1;
-}
-
-.sbc-stats-alibaba__value {
-    font-size: clamp(2rem, 3.2vw, 2.5rem);
-    font-weight: 700;
-    color: #222;
-    letter-spacing: -0.02em;
-}
-
-.sbc-stats-alibaba__plus,
-.sbc-stats-alibaba__percent {
-    font-size: clamp(1.25rem, 2vw, 1.6rem);
-    font-weight: 700;
-    color: var(--sbc-accent);
-    line-height: 1;
-}
-
-.sbc-stats-alibaba__label {
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 400;
-    color: #666;
-    line-height: 1.4;
-    max-width: 140px;
-}
-
-.sbc-stats-alibaba__divider {
-    width: 1px;
-    align-self: stretch;
-    background: #e8e8e8;
-    flex-shrink: 0;
-    margin: 1.25rem 0;
-}
-
-@media (max-width: 991.98px) {
-    .sbc-stats-alibaba {
-        margin-top: -1.5rem;
-    }
-
-    .sbc-stats-alibaba__inner {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        min-height: 0;
-    }
-
-    .sbc-stats-alibaba__divider {
-        display: none;
-    }
-
-    .sbc-stats-alibaba__item {
-        padding: 1.25rem 0.75rem;
-    }
-
-    .sbc-stats-alibaba__item:nth-child(1),
-    .sbc-stats-alibaba__item:nth-child(5) {
-        border-right: 1px solid #e8e8e8;
-    }
-
-    .sbc-stats-alibaba__item:nth-child(1),
-    .sbc-stats-alibaba__item:nth-child(3) {
-        border-bottom: 1px solid #e8e8e8;
-    }
-}
-
-@media (max-width: 575.98px) {
-    .sbc-stats-alibaba {
-        margin-top: 0;
-    }
-
-    .sbc-stats-alibaba__band {
-        border-radius: 0;
-        border-left: none;
-        border-right: none;
-    }
-
-    .sbc-stats-alibaba__inner {
-        grid-template-columns: 1fr;
-    }
-
-    .sbc-stats-alibaba__item {
-        border-right: none !important;
-        border-bottom: 1px solid #e8e8e8;
-        padding: 1.15rem 1rem;
-    }
-
-    .sbc-stats-alibaba__item:last-child {
-        border-bottom: none;
-    }
-
-    .sbc-stats-alibaba__label {
-        max-width: none;
-    }
-}
+.sbc-live-stats__item:hover { color: var(--sbc-accent-hover); }
+.sbc-live-stats__item i { font-size: 1.25rem; color: var(--sbc-teal); }
+.sbc-live-stats__item strong { font-size: 1.35rem; color: var(--sbc-primary); }
 
 /* Legacy stats aliases */
 .sbc-stats-bar,
@@ -906,7 +769,7 @@
     overflow: hidden;
     background:
         linear-gradient(135deg, rgba(0, 29, 61, 0.92), rgba(0, 20, 40, 0.95)),
-        url('../images/cta-bg.jpg') center/cover;
+        url('../images/sports/workshop.svg') center/cover;
     color: #fff;
 }
 .sbc-cta h2 { font-weight: 800; font-size: clamp(1.75rem, 3vw, 2.25rem); margin-bottom: 0.75rem; }

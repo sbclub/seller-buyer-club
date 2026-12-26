@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\BuyerUpdateRequest;
 use App\Http\Requests\Admin\BuyerUpdateStatusRequest;
 use App\Models\Buyer;
 use App\Models\User;
+use App\Services\Admin\AccountInvitationService;
 use App\Services\Admin\BuyerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -40,7 +41,7 @@ class BuyerController extends Controller
 
         return view('admin.buyers.create', [
             'buyer' => new Buyer,
-            'users' => User::whereDoesntHave('buyer')->orderBy('name')->get(),
+            'users' => User::query()->eligibleBuyers()->orderBy('name')->get(),
             'statuses' => BuyerStatus::cases(),
         ]);
     }
@@ -51,7 +52,19 @@ class BuyerController extends Controller
 
         return redirect()
             ->route('admin.buyers.show', $buyer)
-            ->with('status', 'Buyer created successfully.');
+            ->with('status', $request->createsAccount()
+                ? "Buyer created. An activation invitation was sent to {$buyer->user->email}."
+                : 'Buyer created successfully.');
+    }
+
+    public function invite(Buyer $buyer, AccountInvitationService $invitations): RedirectResponse
+    {
+        $this->authorize('update', $buyer);
+        $invitations->inviteBuyer($buyer);
+
+        return redirect()
+            ->route('admin.buyers.show', $buyer)
+            ->with('status', "Activation invitation sent to {$buyer->user->email}.");
     }
 
     public function show(Buyer $buyer): View
@@ -81,7 +94,8 @@ class BuyerController extends Controller
 
         return view('admin.buyers.edit', [
             'buyer' => $buyer,
-            'users' => User::whereDoesntHave('buyer')
+            'users' => User::query()
+                ->where(fn ($query) => $query->eligibleBuyers())
                 ->orWhere('id', $buyer->user_id)
                 ->orderBy('name')
                 ->get(),

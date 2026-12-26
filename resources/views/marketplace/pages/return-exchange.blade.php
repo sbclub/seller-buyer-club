@@ -7,6 +7,15 @@
     <link href="{{ asset('assets/marketplace/css/pages.css') }}" rel="stylesheet">
 @endpush
 
+@php
+    $window = config('sbc.returns.report_window_hours');
+    $evidence = config('sbc.returns.evidence');
+    $team = config('sbc.support.teams.returns');
+    $perFile = \App\Support\UploadLimits::perFileKb($evidence['max_kb']);
+    $total = \App\Support\UploadLimits::totalKb();
+    $now = now(config('app.display_timezone'));
+@endphp
+
 @section('content')
 <section class="sbc-page-hero">
     <div class="container">
@@ -18,9 +27,7 @@
 
 <section class="sbc-page-body">
     <div class="container">
-        @if(session('status'))
-            <div class="alert alert-success mb-4">{{ session('status') }}</div>
-        @endif
+        @include('marketplace.partials.submission-receipt')
 
         <div class="sbc-page-card sbc-page-content">
             <h2>1. Purpose of This Policy</h2>
@@ -61,11 +68,12 @@
 
             <h2>6. Reporting Timeline &amp; Procedure</h2>
             <ul>
-                <li>Buyers must report eligible issues within <strong>48 hours</strong> of delivery.</li>
-                <li>Complaints must be submitted through SBC’s official channels and include order details (invoice or reference number), clear images/videos, and a description of the concern.</li>
+                <li>Buyers must report eligible issues within <strong>{{ $window }} hours</strong> of delivery.</li>
+                <li>Complaints must be submitted through SBC’s official channels and include order details (invoice or reference number), clear images, and a description of the concern.</li>
+                <li>The form accepts up to {{ $evidence['max_files'] }} photos or PDF files. Send videos by email to <a href="mailto:{{ $team['email'] }}">{{ $team['email'] }}</a> and quote the reference you receive.</li>
             </ul>
             <p>Failure to report within the specified timeline may result in rejection of the request.</p>
-            <div class="mb-4">
+            <div class="mb-4" id="return-form">
                 <button type="button" class="btn sbc-return-form-btn" data-bs-toggle="modal" data-bs-target="#returnRequestModal">
                     Fill Return Request Form
                 </button>
@@ -113,9 +121,9 @@
 
             <h2>B2B Support Team</h2>
             <ul>
-                <li><strong>Email:</strong> <a href="mailto:sellerbuyerclub@gmail.com">sellerbuyerclub@gmail.com</a> (response within 2 hours)</li>
-                <li><strong>Report window:</strong> Within 48 hours of delivery via official channels</li>
-                <li><strong>Business hours:</strong> Monday – Saturday, 9:00 AM – 8:00 PM IST</li>
+                <li><strong>Email:</strong> <a href="mailto:{{ $team['email'] }}">{{ $team['email'] }}</a> ({{ lcfirst($team['response']) }})</li>
+                <li><strong>Report window:</strong> Within {{ $window }} hours of delivery via official channels</li>
+                <li><strong>Business hours:</strong> {{ $team['hours'] }}</li>
             </ul>
 
             <div class="sbc-page-note">
@@ -148,8 +156,9 @@
                     </div>
                 @endif
 
-                <form action="{{ route('pages.return-exchange.store') }}" method="POST">
+                <form action="{{ route('pages.return-exchange.store') }}" method="POST" enctype="multipart/form-data" data-return-form data-window-hours="{{ $window }}">
                     @csrf
+                    <x-marketplace.submission-token />
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" for="return_name">Name</label>
@@ -163,7 +172,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" for="return_phone">Phone Number</label>
-                            <input type="tel" class="form-control @error('phone') is-invalid @enderror" id="return_phone" name="phone" value="{{ old('phone') }}" placeholder="Your phone number" required>
+                            <input type="tel" class="form-control @error('phone') is-invalid @enderror" id="return_phone" name="phone" value="{{ old('phone') }}" placeholder="Your phone number" autocomplete="tel" pattern="{{ \App\Rules\PhoneNumber::HTML_PATTERN }}" title="{{ \App\Rules\PhoneNumber::HINT }}" required>
                             @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-6">
@@ -172,9 +181,21 @@
                             @error('order_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-12">
+                            <label class="form-label fw-semibold" for="return_delivered_at">Delivered on (date and time, IST)</label>
+                            <input type="datetime-local" class="form-control @error('delivered_at') is-invalid @enderror" id="return_delivered_at" name="delivered_at" value="{{ old('delivered_at') }}" max="{{ $now->format('Y-m-d\TH:i') }}" data-now="{{ $now->format('Y-m-d\TH:i:s') }}" aria-describedby="return_deadline" required>
+                            @error('delivered_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="form-text" id="return_deadline" data-return-deadline role="status">Problems must be reported within {{ $window }} hours of delivery.</div>
+                        </div>
+                        <div class="col-12">
                             <label class="form-label fw-semibold" for="return_reason">Reason for Return / Exchange</label>
                             <textarea class="form-control @error('reason') is-invalid @enderror" id="return_reason" name="reason" rows="4" placeholder="Describe the issue or reason for return" required>{{ old('reason') }}</textarea>
                             @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="return_evidence">Photos or documents of the problem</label>
+                            <input type="file" class="form-control @if($errors->has('evidence') || $errors->has('evidence.*')) is-invalid @endif" id="return_evidence" name="evidence[]" multiple accept="{{ '.'.implode(',.', $evidence['extensions']) }}" data-max-files="{{ $evidence['max_files'] }}" data-max-kb="{{ $perFile }}" data-total-kb="{{ $total }}" aria-describedby="return_evidence_help return_evidence_status">
+                            <div class="invalid-feedback" id="return_evidence_status" data-evidence-status role="alert">{{ $errors->first('evidence') ?: $errors->first('evidence.*') }}</div>
+                            <div class="form-text" id="return_evidence_help">Up to {{ $evidence['max_files'] }} files: JPG, PNG, WEBP or PDF, {{ \App\Support\UploadLimits::label($perFile) }} each{{ $total ? ' and '.\App\Support\UploadLimits::label($total).' together' : '' }}. Show the defect, the carton label and the quantity. The confirmation tells you how many files we received.</div>
                         </div>
                     </div>
                     <button type="submit" class="btn sbc-return-submit-btn w-100 mt-4">Submit Request</button>

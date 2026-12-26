@@ -1,109 +1,148 @@
+{{-- Every entry leads to a working page and is shown only to roles that may open it. --}}
+@php
+    $userOpen = request()->routeIs('admin.users.*', 'admin.roles.*');
+    $supplierOpen = request()->routeIs('admin.manufacturers.*', 'admin.manufacturer-imports.*');
+    $catalogOpen = request()->routeIs('admin.categories.*', 'admin.category-attributes.*', 'admin.products.*');
+    $sampleOpen = request()->routeIs('admin.sample-requests.*');
+    $blogOpen = request()->routeIs('admin.blog-posts.*', 'admin.blog-categories.*');
+@endphp
 <aside class="admin-sidebar" :class="{ 'show': sidebarOpen }">
-    <a href="#" class="sidebar-header">
+    <a href="{{ auth()->user()->homeUrl() }}" class="sidebar-header">
         <i class="bi bi-boxes sidebar-brand-icon"></i>
         <span>SBC Admin</span>
     </a>
 
     <div class="sidebar-body">
         <ul class="sidebar-menu">
-            <li class="sidebar-item">
-                <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                    <i class="bi bi-grid-1x2 sidebar-icon"></i>
-                    <span>Dashboard</span>
-                </a>
-            </li>
+            @can('dashboard.view')
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                        <i class="bi bi-grid-1x2 sidebar-icon"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+            @endcan
 
-            <li class="sidebar-label">Management</li>
+            @canany(['user.view', 'role.view', 'manufacturer.view', 'buyer.view'])
+                <li class="sidebar-label">Management</li>
+            @endcanany
 
-            <li class="sidebar-item">
-                <a href="#userMenu" class="sidebar-link sidebar-has-submenu" data-bs-toggle="collapse" aria-expanded="false">
-                    <i class="bi bi-people sidebar-icon"></i>
-                    <span>User Management</span>
-                </a>
-                <ul class="collapse sidebar-submenu" id="userMenu">
-                    <li><a href="{{ route('admin.users.index') }}" class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">Admin Users</a></li>
-                    <li><a href="{{ route('admin.roles.index') }}" class="sidebar-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">Roles & Permissions</a></li>
-                </ul>
-            </li>
+            @canany(['user.view', 'role.view'])
+                <li class="sidebar-item">
+                    <a href="#userMenu" class="sidebar-link sidebar-has-submenu {{ $userOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" role="button" aria-controls="userMenu" aria-expanded="{{ $userOpen ? 'true' : 'false' }}">
+                        <i class="bi bi-people sidebar-icon"></i>
+                        <span>User Management</span>
+                    </a>
+                    <ul class="collapse sidebar-submenu {{ $userOpen ? 'show' : '' }}" id="userMenu">
+                        @can('user.view')
+                            <li><a href="{{ route('admin.users.index') }}" class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">Admin Users</a></li>
+                        @endcan
+                        @can('role.view')
+                            <li><a href="{{ route('admin.roles.index') }}" class="sidebar-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">Roles & Permissions</a></li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcanany
 
-            <li class="sidebar-item">
-                <a href="#mfgMenu" class="sidebar-link sidebar-has-submenu" data-bs-toggle="collapse" aria-expanded="false">
-                    <i class="bi bi-building sidebar-icon"></i>
-                    <span>Manufacturers</span>
-                </a>
-                <ul class="collapse sidebar-submenu" id="mfgMenu">
-                    <li><a href="{{ route('admin.manufacturers.index') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturers.index', 'admin.manufacturers.show', 'admin.manufacturers.edit') ? 'active' : '' }}">All Manufacturers</a></li>
-                    @can('manufacturer.create')
-                        <li><a href="{{ route('admin.manufacturers.create') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturers.create') ? 'active' : '' }}">Register Manufacturer</a></li>
-                    @endcan
-                    <li><a href="{{ route('admin.manufacturers.index', ['approval_status' => 'pending']) }}" class="sidebar-link {{ request('approval_status') === 'pending' ? 'active' : '' }}">Pending Approval</a></li>
-                    <li><a href="#" class="sidebar-link">Documents Verification</a></li>
-                    <li><a href="#" class="sidebar-link">Verification History</a></li>
-                </ul>
-            </li>
+            @can('manufacturer.view')
+                <li class="sidebar-item">
+                    <a href="#mfgMenu" class="sidebar-link sidebar-has-submenu {{ $supplierOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" role="button" aria-controls="mfgMenu" aria-expanded="{{ $supplierOpen ? 'true' : 'false' }}">
+                        <i class="bi bi-building sidebar-icon"></i>
+                        <span>Manufacturers</span>
+                    </a>
+                    <ul class="collapse sidebar-submenu {{ $supplierOpen ? 'show' : '' }}" id="mfgMenu">
+                        <li><a href="{{ route('admin.manufacturers.index') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturers.index', 'admin.manufacturers.show', 'admin.manufacturers.edit') && ! request()->hasAny(['queue', 'approval_status']) ? 'active' : '' }}">All Manufacturers</a></li>
+                        <li><a href="{{ route('admin.manufacturers.index', ['queue' => 'review']) }}" class="sidebar-link {{ request('queue') === 'review' ? 'active' : '' }}">Awaiting Review</a></li>
+                        <li><a href="{{ route('admin.manufacturers.index', ['approval_status' => 'draft']) }}" class="sidebar-link {{ $supplierOpen && request('approval_status') === 'draft' ? 'active' : '' }}">Private Drafts</a></li>
+                        @can('manufacturer.create')
+                            <li><a href="{{ route('admin.manufacturers.create') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturers.create') ? 'active' : '' }}">Register Manufacturer</a></li>
+                            <li><a href="{{ route('admin.manufacturer-imports.index') }}" class="sidebar-link {{ request()->routeIs('admin.manufacturer-imports.*') ? 'active' : '' }}">Import from Spreadsheet</a></li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcan
 
-            <li class="sidebar-item">
-                <a href="{{ route('admin.buyers.index') }}" class="sidebar-link {{ request()->routeIs('admin.buyers.*') ? 'active' : '' }}">
-                    <i class="bi bi-person-badge sidebar-icon"></i>
-                    <span>Buyers</span>
-                </a>
-            </li>
+            @can('buyer.view')
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.buyers.index') }}" class="sidebar-link {{ request()->routeIs('admin.buyers.*') ? 'active' : '' }}">
+                        <i class="bi bi-person-badge sidebar-icon"></i>
+                        <span>Buyers</span>
+                    </a>
+                </li>
+            @endcan
 
-            <li class="sidebar-label">Marketplace</li>
+            @canany(['category.view', 'attribute.view', 'product.view'])
+                <li class="sidebar-label">Marketplace</li>
+                <li class="sidebar-item">
+                    <a href="#catalogMenu" class="sidebar-link sidebar-has-submenu {{ $catalogOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" role="button" aria-controls="catalogMenu" aria-expanded="{{ $catalogOpen ? 'true' : 'false' }}">
+                        <i class="bi bi-tags sidebar-icon"></i>
+                        <span>Catalog</span>
+                    </a>
+                    <ul class="collapse sidebar-submenu {{ $catalogOpen ? 'show' : '' }}" id="catalogMenu">
+                        @can('category.view')
+                            <li><a href="{{ route('admin.categories.index') }}" class="sidebar-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">Categories</a></li>
+                        @endcan
+                        @can('attribute.view')
+                            <li><a href="{{ route('admin.category-attributes.index') }}" class="sidebar-link {{ request()->routeIs('admin.category-attributes.*') ? 'active' : '' }}">Attributes</a></li>
+                        @endcan
+                        @can('product.view')
+                            <li><a href="{{ route('admin.products.index') }}" class="sidebar-link {{ request()->routeIs('admin.products.*') && request('status') !== 'pending_approval' ? 'active' : '' }}">Products</a></li>
+                            <li><a href="{{ route('admin.products.index', ['status' => 'pending_approval']) }}" class="sidebar-link {{ request()->routeIs('admin.products.*') && request('status') === 'pending_approval' ? 'active' : '' }}">Product Approval</a></li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcanany
 
-            <li class="sidebar-item">
-                <a href="#catalogMenu" class="sidebar-link sidebar-has-submenu" data-bs-toggle="collapse" aria-expanded="false">
-                    <i class="bi bi-tags sidebar-icon"></i>
-                    <span>Catalog</span>
-                </a>
-                <ul class="collapse sidebar-submenu" id="catalogMenu">
-                    <li><a href="{{ route('admin.categories.index') }}" class="sidebar-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">Categories</a></li>
-                    <li><a href="{{ route('admin.category-attributes.index') }}" class="sidebar-link {{ request()->routeIs('admin.category-attributes.*') ? 'active' : '' }}">Attributes</a></li>
-                    <li><a href="{{ route('admin.products.index') }}" class="sidebar-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">Products</a></li>
-                    <li><a href="{{ route('admin.products.index', ['status' => 'pending_approval']) }}" class="sidebar-link {{ request('status') === 'pending_approval' ? 'active' : '' }}">Product Approval</a></li>
-                </ul>
-            </li>
+            @canany(['inquiry.view', 'contact_message.view', 'return_request.view', 'sample_request.view'])
+                <li class="sidebar-label">Customer Requests</li>
+            @endcanany
 
-            <li class="sidebar-item">
-                <a href="{{ route('admin.inquiries.index') }}" class="sidebar-link {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}">
-                    <i class="bi bi-chat-square-text sidebar-icon"></i>
-                    <span>Inquiries</span>
-                </a>
-            </li>
+            @can('inquiry.view')
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.inquiries.index') }}" class="sidebar-link {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}">
+                        <i class="bi bi-chat-square-text sidebar-icon"></i>
+                        <span>Inquiries</span>
+                    </a>
+                </li>
+            @endcan
 
-            <li class="sidebar-item">
-                <a href="{{ route('admin.contact-messages.index') }}" class="sidebar-link {{ request()->routeIs('admin.contact-messages.*') ? 'active' : '' }}">
-                    <i class="bi bi-envelope-open sidebar-icon"></i>
-                    <span>Contact Messages</span>
-                </a>
-            </li>
+            @can('contact_message.view')
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.contact-messages.index') }}" class="sidebar-link {{ request()->routeIs('admin.contact-messages.*') ? 'active' : '' }}">
+                        <i class="bi bi-envelope-open sidebar-icon"></i>
+                        <span>Contact Messages</span>
+                    </a>
+                </li>
+            @endcan
 
-            <li class="sidebar-item">
-                <a href="{{ route('admin.return-requests.index') }}" class="sidebar-link {{ request()->routeIs('admin.return-requests.*') ? 'active' : '' }}">
-                    <i class="bi bi-arrow-repeat sidebar-icon"></i>
-                    <span>Return Requests</span>
-                </a>
-            </li>
+            @can('return_request.view')
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.return-requests.index') }}" class="sidebar-link {{ request()->routeIs('admin.return-requests.*') ? 'active' : '' }}">
+                        <i class="bi bi-arrow-repeat sidebar-icon"></i>
+                        <span>Return Requests</span>
+                    </a>
+                </li>
+            @endcan
 
-            <li class="sidebar-item">
-                <a href="#sampleMenu" class="sidebar-link sidebar-has-submenu {{ request()->routeIs('admin.sample-requests.*') ? '' : 'collapsed' }}" data-bs-toggle="collapse" aria-expanded="{{ request()->routeIs('admin.sample-requests.*') ? 'true' : 'false' }}">
-                    <i class="bi bi-box-seam sidebar-icon"></i>
-                    <span>Sample Requests</span>
-                </a>
-                <ul class="collapse sidebar-submenu {{ request()->routeIs('admin.sample-requests.*') ? 'show' : '' }}" id="sampleMenu">
-                    <li><a href="{{ route('admin.sample-requests.index') }}" class="sidebar-link {{ request()->routeIs('admin.sample-requests.*') && !request('status') ? 'active' : '' }}">All Requests</a></li>
-                    <li><a href="{{ route('admin.sample-requests.index', ['status' => 'requested']) }}" class="sidebar-link {{ request('status') === 'requested' ? 'active' : '' }}">Pending</a></li>
-                    <li><a href="{{ route('admin.sample-requests.index', ['status' => 'approved']) }}" class="sidebar-link {{ request('status') === 'approved' ? 'active' : '' }}">Approved</a></li>
-                    <li><a href="{{ route('admin.sample-requests.index', ['status' => 'delivered']) }}" class="sidebar-link {{ request('status') === 'delivered' ? 'active' : '' }}">Delivered</a></li>
-                </ul>
-            </li>
+            @can('sample_request.view')
+                <li class="sidebar-item">
+                    <a href="#sampleMenu" class="sidebar-link sidebar-has-submenu {{ $sampleOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" role="button" aria-controls="sampleMenu" aria-expanded="{{ $sampleOpen ? 'true' : 'false' }}">
+                        <i class="bi bi-box-seam sidebar-icon"></i>
+                        <span>Sample Requests</span>
+                    </a>
+                    <ul class="collapse sidebar-submenu {{ $sampleOpen ? 'show' : '' }}" id="sampleMenu">
+                        <li><a href="{{ route('admin.sample-requests.index') }}" class="sidebar-link {{ $sampleOpen && ! request('status') ? 'active' : '' }}">All Requests</a></li>
+                        <li><a href="{{ route('admin.sample-requests.index', ['status' => 'requested']) }}" class="sidebar-link {{ $sampleOpen && request('status') === 'requested' ? 'active' : '' }}">Pending</a></li>
+                        <li><a href="{{ route('admin.sample-requests.index', ['status' => 'approved']) }}" class="sidebar-link {{ $sampleOpen && request('status') === 'approved' ? 'active' : '' }}">Approved</a></li>
+                        <li><a href="{{ route('admin.sample-requests.index', ['status' => 'delivered']) }}" class="sidebar-link {{ $sampleOpen && request('status') === 'delivered' ? 'active' : '' }}">Delivered</a></li>
+                    </ul>
+                </li>
+            @endcan
 
             @canany(['blog_post.view', 'blog_category.view'])
-                @php($blogOpen = request()->routeIs('admin.blog-posts.*', 'admin.blog-categories.*'))
                 <li class="sidebar-label">Content</li>
-
                 <li class="sidebar-item">
-                    <a href="#blogMenu" class="sidebar-link sidebar-has-submenu {{ $blogOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" aria-expanded="{{ $blogOpen ? 'true' : 'false' }}">
+                    <a href="#blogMenu" class="sidebar-link sidebar-has-submenu {{ $blogOpen ? '' : 'collapsed' }}" data-bs-toggle="collapse" role="button" aria-controls="blogMenu" aria-expanded="{{ $blogOpen ? 'true' : 'false' }}">
                         <i class="bi bi-journal-richtext sidebar-icon"></i>
                         <span>Blog</span>
                     </a>
@@ -121,35 +160,14 @@
                 </li>
             @endcanany
 
-            <li class="sidebar-label">Operations</li>
-
-            <li class="sidebar-item">
-                <a href="#orderMenu" class="sidebar-link sidebar-has-submenu" data-bs-toggle="collapse" aria-expanded="false">
-                    <i class="bi bi-cart3 sidebar-icon"></i>
-                    <span>Orders</span>
-                </a>
-                <ul class="collapse sidebar-submenu" id="orderMenu">
-                    <li><a href="#" class="sidebar-link">All Orders</a></li>
-                    <li><a href="#" class="sidebar-link">Production</a></li>
-                    <li><a href="#" class="sidebar-link">Quality Check</a></li>
-                    <li><a href="#" class="sidebar-link">Ready To Ship</a></li>
-                    <li><a href="#" class="sidebar-link">Delivered</a></li>
-                </ul>
-            </li>
-
-            <li class="sidebar-item">
-                <a href="#qcMenu" class="sidebar-link sidebar-has-submenu" data-bs-toggle="collapse" aria-expanded="false">
-                    <i class="bi bi-clipboard2-check sidebar-icon"></i>
-                    <span>Quality Inspection</span>
-                </a>
-                <ul class="collapse sidebar-submenu" id="qcMenu">
-                    <li><a href="#" class="sidebar-link">Pending</a></li>
-                    <li><a href="#" class="sidebar-link">Assigned</a></li>
-                    <li><a href="#" class="sidebar-link">Completed</a></li>
-                </ul>
-            </li>
-
             <li class="sidebar-label">System</li>
+
+            <li class="sidebar-item">
+                <a href="{{ route('admin.profile') }}" class="sidebar-link {{ request()->routeIs('admin.profile') ? 'active' : '' }}">
+                    <i class="bi bi-person-gear sidebar-icon"></i>
+                    <span>My Profile</span>
+                </a>
+            </li>
 
             @can('dashboard.view')
                 <li class="sidebar-item">
@@ -159,20 +177,6 @@
                     </a>
                 </li>
             @endcan
-
-            <li class="sidebar-item">
-                <a href="#" class="sidebar-link">
-                    <i class="bi bi-graph-up sidebar-icon"></i>
-                    <span>Reports</span>
-                </a>
-            </li>
-
-            <li class="sidebar-item">
-                <a href="#" class="sidebar-link">
-                    <i class="bi bi-gear sidebar-icon"></i>
-                    <span>Settings</span>
-                </a>
-            </li>
         </ul>
     </div>
 </aside>
